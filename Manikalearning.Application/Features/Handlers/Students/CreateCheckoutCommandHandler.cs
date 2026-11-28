@@ -118,7 +118,7 @@ namespace Manikalearning.Application.Features.Handlers.Students
                 return dto;
             }
             var activeSubExists = await _subs.Entity().AsNoTracking()
-                        .AnyAsync(s => s.UserId == req.UserId && s.PlanId == req.PlanId && s.EndDate > now, ct);
+                        .AnyAsync(s => s.UserId == req.UserId && s.PlanId == req.PlanId && s.Status== "Active" && s.EndDate > now, ct);
 
             if (activeSubExists)
             {
