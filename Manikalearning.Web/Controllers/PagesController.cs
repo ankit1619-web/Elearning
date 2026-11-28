@@ -35,7 +35,11 @@ namespace Manikalearning.Web.Controllers
                 TempData["ContactSuccess"] = "Thank you! Your message has been sent. We will get back to you soon.";
                 return RedirectToAction(nameof(Contact));
             }
+            if (!ModelState.IsValid)
+            {
 
+                return View("Contact", vm);
+            }
             try
             {
                 var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
