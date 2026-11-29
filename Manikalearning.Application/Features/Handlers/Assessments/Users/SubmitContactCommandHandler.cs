@@ -46,13 +46,21 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Users
         {
             try
             {
-                if (!string.IsNullOrWhiteSpace(r.IpAddress))
+                var cleanMessage = r.Message!.Trim();
+                var cleanEmail = r.Email!.Trim().ToLowerInvariant();
+                var urlCount = System.Text.RegularExpressions.Regex.Matches(
+                     cleanMessage, @"https?://|www\.", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Count;
+                if (urlCount > 2)
                 {
-                    var since = DateTime.UtcNow.AddHours(-1);
-                    var recent = await _repo.Entity().AsNoTracking()
-                        .CountAsync(m => m.IpAddress == r.IpAddress && m.CreatedAt >= since, ct);
-                    if (recent >= MaxPerHourPerIp)
-                        return ResponseDto<Guid>.Failure("You have sent several messages recently. Please try again later.");
+                    return ResponseDto<Guid>.Failure("Please include at most two links in your message.");
+                }
+                var dupSince = DateTime.UtcNow.AddMinutes(-15);
+                var isDuplicate = await _repo.Entity().AsNoTracking()
+                    .AnyAsync(m => m.Email == cleanEmail && m.Message == cleanMessage && m.CreatedAt >= dupSince, ct);
+                if (isDuplicate)
+                {
+                    return ResponseDto<Guid>.Success(Guid.NewGuid(),
+                        "Thank you! Your message has been sent. We will get back to you soon.");
                 }
 
                 var msg = new ContactMessage

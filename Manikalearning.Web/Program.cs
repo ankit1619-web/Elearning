@@ -9,6 +9,7 @@ using Manikalearning.Infrastructure.Payment;
 using Manikalearning.Infrastructure.Repositories;
 using Manikalearning.Web.Helpers;
 using MediatR;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -83,6 +84,12 @@ builder.Services.AddSession(o =>
     o.Cookie.HttpOnly = true;
     o.Cookie.IsEssential = true;                  
 });
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -96,7 +103,8 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
-app.UseSession();
+//app.UseSession();
+app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
 

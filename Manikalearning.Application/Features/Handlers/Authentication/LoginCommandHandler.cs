@@ -11,8 +11,7 @@ namespace Manikalearning.Application.Features.Handlers.Authentication
     {
         private readonly SignInManager<User> _signInManager;
         private readonly UserManager<User> _userManager;
-        private readonly ILogger<LoginCommandHandler> _logger;
-
+        private readonly ILogger<LoginCommandHandler> _logger; 
         public LoginCommandHandler(
             SignInManager<User> signInManager,
             UserManager<User> userManager,

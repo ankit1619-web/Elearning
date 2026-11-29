@@ -1,5 +1,4 @@
-﻿ 
-@model Manikalearning.Application.DTOs.PyqQuestionVm
+﻿@model Manikalearning.Application.DTOs.PyqQuestionVm
 @{
     Layout = "_CbtLayout";
     ViewData["Title"] = "PYQ Practice";
@@ -27,8 +26,7 @@
     <span class="cbt-spacer"></span>
     <span class="cd-pill" title="Time left">
         <i class="bi bi-clock"></i>
-        <span class="cd @(m0 == 0 ? "no-min" : "")" role="timer"
-              style="--m:@m0;--m0:@m0;--dm:@(s0 + 1)s;--ds:-@(59 - s0)s"></span>
+        <span id="pyqTimer" role="timer" aria-live="off" style="font-variant-numeric:tabular-nums;font-weight:600">@(Model.SecondsLeft / 3600 > 0 ? (Model.SecondsLeft / 3600) + ":" : "")@((Model.SecondsLeft % 3600 / 60).ToString("00")):@((Model.SecondsLeft % 60).ToString("00"))</span>
         <span class="sr-only">@m0 minutes @s0 seconds left when this page loaded</span>
     </span>
     <a class="b b-line b-sm" href="@exitUrl">Exit</a>
@@ -65,7 +63,7 @@
             <div class="opts" role="radiogroup" aria-label="Options">
                 @for (var n = 1; n <= 4; n++)
                 {
-                    <label class="opt">
+                    <label class="opt" title="@opts[n-1]" >
                         <input type="radio" name="option" value="@n" @(Model.Selected == n ? "checked" : null) />
                         <span class="dot">@n</span>
                         <span class="txt">@opts[n - 1]</span>
@@ -114,3 +112,79 @@
         </div>
     </div>
 </form>
+<div id="autoSubmitWarning"
+     role="alert"
+     aria-live="assertive"
+     style="display:none;position:fixed;right:16px;bottom:84px;z-index:50;max-width:340px;background:#fff;border:1.5px solid #f43f5e;border-left:5px solid #f43f5e;border-radius:14px;padding:.85rem 1rem;box-shadow:0 12px 28px rgba(30,27,58,.18);">
+    <div style="display:flex;align-items:flex-start;gap:.65rem;">
+        <i class="bi bi-exclamation-triangle-fill" style="color:#f43f5e;font-size:1.15rem;line-height:1.2;margin-top:2px;"></i>
+        <div style="flex:1;min-width:0;">
+            <div style="font-weight:800;font-size:.9rem;color:#1e1b3a;">Time almost up!</div>
+            <div style="font-size:.82rem;color:#6b6a8a;margin-top:.2rem;">
+                Test will auto-submit in <strong id="autoSubmitSec" style="color:#e11d48;font-variant-numeric:tabular-nums;">10</strong>s.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var el = document.getElementById('pyqTimer');
+        if (!el) return;
+
+        var WARN_SECONDS = 10;  
+        var end = Date.now() + @Model.SecondsLeft * 1000;
+        var warnBox = document.getElementById('autoSubmitWarning');
+        var warnSec = document.getElementById('autoSubmitSec');
+        var form = el.closest('body').querySelector('form[method="post"]');
+        var submitted = false;
+
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+        function triggerAutoSubmit() {
+            if (submitted) return;
+            submitted = true;
+            clearInterval(timer);
+
+            if (warnBox) {
+                warnBox.style.display = 'block';
+                if (warnSec) warnSec.textContent = '0';
+            }
+
+            if (form) {
+                var navInput = document.createElement('input');
+                navInput.type = 'hidden';
+                navInput.name = 'nav';
+                navInput.value = 'submit';
+                form.appendChild(navInput);
+                form.submit();
+            } else {
+                window.location.href = '@Html.Raw(Url.Action("Question", Model.Controller, new { area = "Student", q = Model.Index }))';
+            }
+        }
+
+        function tick() {
+            var s = Math.max(0, Math.round((end - Date.now()) / 1000));
+            var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+            el.textContent = (h > 0 ? h + ':' : '') + pad(m) + ':' + pad(sec);
+
+            if (s <= 60) el.style.color = '#dc2626';
+
+            if (warnBox && warnSec) {
+                if (s > 0 && s <= WARN_SECONDS) {
+                    warnBox.style.display = 'block';
+                    warnSec.textContent = String(s);
+                } else if (s > WARN_SECONDS) {
+                    warnBox.style.display = 'none';
+                }
+            }
+
+            if (s <= 0) {
+                triggerAutoSubmit();
+            }
+        }
+
+        tick();
+        var timer = setInterval(tick, 1000);
+    })();
+</script>

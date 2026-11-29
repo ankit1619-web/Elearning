@@ -8,33 +8,56 @@ using Manikalearning.Application.Features.Handlers.Students;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Caching.Distributed;
 using System.Security.Claims;
 using System.Text.Json;
 
 namespace Manikalearning.Web.Areas.Student.Controllers
 {
-    public class PyqRunState : PyqTestState           
+    public class PyqRunState : PyqTestState
     {
         public string Kind { get; set; } = "";
         public string Key { get; set; } = "";
-        public string BackUrl { get; set; } = "/"; 
+        public string BackUrl { get; set; } = "/";
         public Guid? ExamId { get; set; }
         public Guid? PaperId { get; set; }
         public Guid? SubjectId { get; set; }
         public string? SessionName { get; set; }
+        public string? LastError { get; set; }         
+    }
+     
+    public static class PyqFlash
+    {
+        public const string QueryKey = "pyqError";
+
+        public static string? Get(string? code) => code switch
+        {
+            "empty" => "There are no questions here yet.",
+            "unavailable" => "This test is no longer available. Please start again.",
+            "submit" => "We could not submit your test. Please try again.",
+            _ => null
+        };
     }
 
     [Area("Student")]
-    [AllowAnonymous]                                      
+    [AllowAnonymous]
     [Route("pyq-test")]
     public class PyqTestController : Controller
     {
-        private const string SessionKey = "pyq_run_state";
-        private const string Flow = "PyqTest";            
-        private readonly IMediator _mediator;
+        private const string CookieName = "pyq_run";           
+        private const string Flow = "PyqTest";
+        private static readonly TimeSpan CacheBuffer = TimeSpan.FromMinutes(30);
 
-        public PyqTestController(IMediator mediator) => _mediator = mediator;
-         
+        private readonly IMediator _mediator;
+        private readonly IDistributedCache _cache;
+
+        public PyqTestController(IMediator mediator, IDistributedCache cache)
+        {
+            _mediator = mediator;
+            _cache = cache;
+        }
+
         [HttpGet("start/{kind}/{key}")]
         public async Task<IActionResult> Start(string kind, string key, Guid? courseId, string? back,
                                                Guid? examId, Guid? paperId, Guid? subjectId, string? session, CancellationToken ct)
@@ -56,38 +79,36 @@ namespace Manikalearning.Web.Areas.Student.Controllers
             var data = await LoadAsync(st, userId, ct);
             if (data?.Questions == null || data.Questions.Count == 0)
             {
-                TempData["ErrorMessage"] = "There are no questions here yet.";
-                return Redirect(st.BackUrl);
+                return RedirectWithError(st.BackUrl, "empty");
             }
 
             st.StartedAtUtc = DateTime.UtcNow;
-            st.DurationSeconds = data.Questions.Count * 60;           
+            st.DurationSeconds = data.Questions.Count * 60;
             st.Answers = data.Questions.Select(x => new PyqAnswerState { QuestionId = x.QuestionId }).ToList();
-            Save(st);
+            await SaveStateAsync(st, newRun: true, ct);
             return RedirectToAction(nameof(Question), new { q = 0 });
         }
-         
+
         [HttpGet("question")]
         public async Task<IActionResult> Question(int q, CancellationToken ct)
         {
-            var st = Load();
+            var st = await GetStateAsync(ct);
             if (st == null) return Redirect("/");
             if (SecondsLeft(st) <= 0) return await FinishAsync(st, auto: true, ct);
 
             var userId = CurrentUserId();
             var data = await LoadAsync(st, userId, ct);
-            if (data?.Questions == null) { HttpContext.Session.Remove(SessionKey); return Redirect(st.BackUrl); }
+            if (data?.Questions == null) { await ClearStateAsync(ct); return Redirect(st.BackUrl); }
 
             q = Math.Clamp(q, 0, st.Answers.Count - 1);
             var question = data.Questions.FirstOrDefault(x => x.QuestionId == st.Answers[q].QuestionId);
             if (question == null)
             {
-                HttpContext.Session.Remove(SessionKey);
-                TempData["ErrorMessage"] = "This test is no longer available. Please start again.";
-                return Redirect(st.BackUrl);
+                await ClearStateAsync(ct);
+                return RedirectWithError(st.BackUrl, "unavailable");
             }
 
-            if (st.Answers[q].Status == 0) { st.Answers[q].Status = 1; Save(st); }
+            if (st.Answers[q].Status == 0) { st.Answers[q].Status = 1; await SaveStateAsync(st, ct: ct); }
 
             var policy = await GetSavePolicyAsync(userId, ct);
 
@@ -107,21 +128,21 @@ namespace Manikalearning.Web.Areas.Student.Controllers
                 BannerMessage = data.BannerMessage
             };
 
-            if (!policy.CanSave)                                  
+            if (!policy.CanSave)
             {
                 vm.IsPreviewOnly = true;
                 vm.BannerMessage = policy.Banner;
                 vm.BannerLink = policy.Link;
                 vm.BannerLinkText = policy.LinkText;
             }
-            return View("Test", vm);                               
+            return View("Test", vm);
         }
 
         [HttpPost("question")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Question(int q, int? option, string? nav, CancellationToken ct)
         {
-            var st = Load();
+            var st = await GetStateAsync(ct);
             if (st == null) return Redirect("/");
             if (SecondsLeft(st) <= 0) return await FinishAsync(st, auto: true, ct);
             if (q < 0 || q >= st.Answers.Count) q = 0;
@@ -132,7 +153,7 @@ namespace Manikalearning.Web.Areas.Student.Controllers
             if (nav == "clear")
             {
                 a.Selected = null; a.Status = 1;
-                Save(st);
+                await SaveStateAsync(st, ct: ct);
                 return RedirectToAction(nameof(Question), new { q });
             }
 
@@ -145,7 +166,7 @@ namespace Manikalearning.Web.Areas.Student.Controllers
             if (nav == "save" || nav == "mark" || nav == "next") next = Math.Min(q + 1, last);
             else if (nav == "prev") next = Math.Max(q - 1, 0);
             else if (nav == "bookmark")
-            { 
+            {
                 var userId = CurrentUserId();
                 if (userId != null && (await GetSavePolicyAsync(userId, ct)).CanSave)
                 {
@@ -154,18 +175,25 @@ namespace Manikalearning.Web.Areas.Student.Controllers
                 }
             }
             else if (nav != null && nav.StartsWith("go:") && int.TryParse(nav.AsSpan(3), out var go)) next = Math.Clamp(go, 0, last);
-            else if (nav == "submit") { Save(st); return RedirectToAction(nameof(Review)); }
+            else if (nav == "submit") { await SaveStateAsync(st, ct: ct); return RedirectToAction(nameof(Review)); }
 
-            Save(st);
+            await SaveStateAsync(st, ct: ct);
             return RedirectToAction(nameof(Question), new { q = next });
         }
-         
+
         [HttpGet("review")]
         public async Task<IActionResult> Review(CancellationToken ct)
         {
-            var st = Load();
+            var st = await GetStateAsync(ct);
             if (st == null) return Redirect("/");
             if (SecondsLeft(st) <= 0) return await FinishAsync(st, auto: true, ct);
+
+            if (!string.IsNullOrEmpty(st.LastError))
+            {
+                ViewBag.ErrorMessage = st.LastError;      
+                st.LastError = null;
+                await SaveStateAsync(st, ct: ct);
+            }
 
             return View(new PyqReviewVm
             {
@@ -183,11 +211,11 @@ namespace Manikalearning.Web.Areas.Student.Controllers
         [ActionName("Review")]
         public async Task<IActionResult> ReviewConfirmed(CancellationToken ct)
         {
-            var st = Load();
+            var st = await GetStateAsync(ct);
             if (st == null) return Redirect("/");
             return await FinishAsync(st, auto: false, ct);
         }
-         
+
         private async Task<IActionResult> FinishAsync(PyqRunState st, bool auto, CancellationToken ct)
         {
             var userId = CurrentUserId();
@@ -206,24 +234,26 @@ namespace Manikalearning.Web.Areas.Student.Controllers
             if (policy.CanSave)
             {
                 var spent = Math.Min(st.DurationSeconds, (int)(DateTime.UtcNow - st.StartedAtUtc).TotalSeconds);
-                 
+
                 var res = await _mediator.Send(new SubmitTopicPyqTestCommand(Guid.Empty, userId!.Value, null, Math.Max(1, spent), answers), ct);
 
                 if (!res.IsSuccess || res.Data == null)
                 {
-                    TempData["ErrorMessage"] = string.IsNullOrWhiteSpace(res.Message) ? "We could not submit your test. Please try again." : res.Message;
-                    if (auto) { HttpContext.Session.Remove(SessionKey); return Redirect(st.BackUrl); }    
-                    return RedirectToAction(nameof(Review));                         
+                    if (auto) { await ClearStateAsync(ct); return RedirectWithError(st.BackUrl, "submit"); }
+                     
+                    st.LastError = string.IsNullOrWhiteSpace(res.Message) ? PyqFlash.Get("submit") : res.Message;
+                    await SaveStateAsync(st, ct: ct);
+                    return RedirectToAction(nameof(Review));
                 }
                 r = res.Data;
             }
             else
             {
                 try { r = await _mediator.Send(new GradePyqTestQuery(answers), ct); }
-                catch (ValidationException) { HttpContext.Session.Remove(SessionKey); return Redirect(st.BackUrl); }
+                catch (ValidationException) { await ClearStateAsync(ct); return Redirect(st.BackUrl); }
             }
 
-            HttpContext.Session.Remove(SessionKey);
+            await ClearStateAsync(ct);
 
             return View("TestResult", new PyqResultVm
             {
@@ -243,7 +273,7 @@ namespace Manikalearning.Web.Areas.Student.Controllers
                 SaveLinkText = policy.CanSave ? null : policy.LinkText
             });
         }
-         
+
         private async Task<TopicPyqListDto?> LoadAsync(PyqRunState st, Guid? userId, CancellationToken ct)
         {
             switch (st.Kind)
@@ -262,7 +292,7 @@ namespace Manikalearning.Web.Areas.Student.Controllers
                     return null;
             }
         }
-         
+
         private record SavePolicy(bool CanSave, string Banner, string ResultNotice, string Link, string LinkText);
 
         private async Task<SavePolicy> GetSavePolicyAsync(Guid? userId, CancellationToken ct)
@@ -285,12 +315,12 @@ namespace Manikalearning.Web.Areas.Student.Controllers
                 "Your current plan does not include saving PYQ attempts. Choose a plan with PYQs to keep your results and build your Mistake Book.",
                 "/Student/Subscription", "See plans");
         }
-         
+
         private string ResolveBack(string kind, Guid? courseId, string? back, string key, Guid? userId)
         {
-            if (!string.IsNullOrEmpty(back) && Url.IsLocalUrl(back)) return back;          
+            if (!string.IsNullOrEmpty(back) && Url.IsLocalUrl(back)) return back;
 
-            if (kind == "year") return Url.Action("Index", "PyqYears", new { area = "Student" }) ?? "/";    
+            if (kind == "year") return Url.Action("Index", "PyqYears", new { area = "Student" }) ?? "/";
 
             if (userId != null && User.IsInRole("Student"))
             {
@@ -301,18 +331,64 @@ namespace Manikalearning.Web.Areas.Student.Controllers
             return "/";
         }
 
+        private IActionResult RedirectWithError(string backUrl, string code) =>
+            Redirect(QueryHelpers.AddQueryString(backUrl, PyqFlash.QueryKey, code));
+
         private Guid? CurrentUserId() =>
             Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
         private static int SecondsLeft(PyqTestState st) =>
             Math.Max(0, st.DurationSeconds - (int)(DateTime.UtcNow - st.StartedAtUtc).TotalSeconds);
 
-        private PyqRunState? Load()
+     
+        private string? RunId =>
+            Request.Cookies.TryGetValue(CookieName, out var v) && Guid.TryParseExact(v, "N", out _) ? v : null;
+
+        private static string CacheKey(string runId) => $"pyq:run:{runId}";
+
+        private async Task<PyqRunState?> GetStateAsync(CancellationToken ct)
         {
-            var json = HttpContext.Session.GetString(SessionKey);
+            var id = RunId;
+            if (id == null) return null;
+
+            var json = await _cache.GetStringAsync(CacheKey(id), ct);
             return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<PyqRunState>(json);
         }
 
-        private void Save(PyqRunState st) => HttpContext.Session.SetString(SessionKey, JsonSerializer.Serialize(st));
+        private async Task SaveStateAsync(PyqRunState st, bool newRun = false, CancellationToken ct = default)
+        {
+            var id = RunId;
+
+            if (newRun)
+            {
+                if (id != null) await _cache.RemoveAsync(CacheKey(id), ct);   
+                id = null;
+            }
+
+            if (id == null)
+            {
+                id = Guid.NewGuid().ToString("N");
+                Response.Cookies.Append(CookieName, id, new CookieOptions
+                {
+                    HttpOnly = true,
+                    SameSite = SameSiteMode.Lax,
+                    Secure = Request.IsHttps,
+                    IsEssential = true,         
+                    Path = "/"
+                });
+            } 
+            var ttl = TimeSpan.FromSeconds(Math.Max(st.DurationSeconds, 60)) + CacheBuffer;
+            await _cache.SetStringAsync(CacheKey(id), JsonSerializer.Serialize(st),
+                new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl }, ct);
+        }
+
+        private async Task ClearStateAsync(CancellationToken ct)
+        {
+            var id = RunId;
+            if (id == null) return;
+
+            await _cache.RemoveAsync(CacheKey(id), ct);
+            Response.Cookies.Delete(CookieName, new CookieOptions { Path = "/" });
+        }
     }
 }
