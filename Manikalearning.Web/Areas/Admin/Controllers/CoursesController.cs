@@ -81,22 +81,26 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
             return Json(response);
         }
 
-        [HttpPost]
+        [HttpPost("Delete/{id:guid}")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(Guid id)
+        public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
         {
-            var response = await _mediator.Send(new DeletePlanCommand(id));
+            var response = await _mediator.Send(new DeleteCourseCommand(id), ct);
 
-            if (response.IsSuccess)
+            if (!response.IsSuccess)
             {
-                TempData["SuccessMessage"] = response.Message;
-            }
-            else
-            {
-                TempData["ErrorMessage"] = response.Errors.Count > 0 ? string.Join(" | ", response.Errors) : response.Message;
+                return BadRequest(new
+                {
+                    isSuccess = false,
+                    message = response.Message ?? "Unable to delete course."
+                });
             }
 
-            return RedirectToAction(nameof(Index));
+            return Ok(new
+            {
+                isSuccess = true,
+                message = response.Message ?? "Course deleted successfully."
+            });
         }
     }
 }

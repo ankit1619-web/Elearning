@@ -24,8 +24,8 @@
                 <p class="exam-detail-description">
                     @(Model.CourseOverview.CourseDescription ?? "Comprehensive course featuring high-yield video lectures, structured notes, and interactive practice tests to master your curriculum.")
                 </p>
-                <div class="hero-buttons">
-                    <a asp-area="Student" asp-controller="Watch" asp-action="Index" asp-route-courseId="@Model.CourseOverview.CourseId" class="btn btn-primary btn-lg">
+                <div class="hero-buttons"> 
+                    <a asp-area="Student" asp-controller="MyCourses" asp-action="Index" asp-route-filter="All" class="btn btn-primary btn-lg">
                         <i class="bi bi-play-circle-fill"></i>
                         Start Learning Now
                     </a>

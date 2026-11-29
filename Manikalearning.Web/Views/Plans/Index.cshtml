@@ -29,8 +29,7 @@
             
             padding: 1.5rem 1rem;
         }
-
-        /* Dark Navy Banner matching screenshot style */
+         
         .sub-header-banner {
             background-color: var(--brand-dark-banner);
             border-radius: 20px;
@@ -49,8 +48,7 @@
                 color: #cbd5e1;
                 font-size: 0.95rem;
             }
-
-        /* Notification Toasts */
+             
         .alert-toast {
             border-radius: 14px;
             padding: 1rem 1.25rem;
@@ -419,15 +417,10 @@
                                         }
                                     </ul>
                                 }
-
-                                <form method="post" asp-area="Student" asp-controller="Subscription" asp-action="Checkout" class="mt-auto pt-3">
-                                    <input type="hidden" name="planId" value="@p.PlanId" />
-                                    <input type="hidden" name="code" value="@plans.CouponCode" />
-                                    <input type="hidden" name="courseId" value="@courseId" />
-                                    <button type="submit" class="btn w-100 rounded-pill py-2.5 fw-bold shadow-sm text-white" style="background-color: var(--brand-indigo); border: none;">
+                                 <a class="btn w-100 rounded-pill py-2.5 fw-bold shadow-sm text-white" style="background-color: var(--brand-indigo); border: none;"
+                                       asp-area="Student" asp-controller="Subscription" asp-action="Index" asp-route-courseId="@courseId">
                                         @(activeByPlan.ContainsKey(p.PlanId) ? "Renew Plan" : "Choose Plan") @(p.FinalPrice <= 0 ? "(Free)" : "")
-                                    </button>
-                                </form>
+                                    </a> 
                             </article>
                         </div>
                     }

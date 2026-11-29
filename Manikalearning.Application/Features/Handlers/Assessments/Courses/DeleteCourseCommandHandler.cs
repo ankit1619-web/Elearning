@@ -1,5 +1,6 @@
 ﻿using Manikalearning.Application.DTOs;
 using Manikalearning.Application.Features.Commands.Assessments.Courses;
+using Manikalearning.Application.Features.Commands.Assessments.Plans;
 using Manikalearning.Application.Interface;
 using Manikalearning.Domain.Entities;
 using MediatR;
@@ -13,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace Manikalearning.Application.Features.Handlers.Assessments.Courses
 {
-    public class DeleteCourseCommandHandler : IRequestHandler<DeletePlanCommand, ResponseDto<bool>>
+    public class DeleteCourseCommandHandler : IRequestHandler<DeleteCourseCommand, ResponseDto<bool>>
     {
         private readonly IRepository<Course> _courseRepository;
         private readonly ILogger<DeleteCourseCommandHandler> _logger;
@@ -26,7 +27,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Courses
             _logger = logger;
         }
 
-        public async Task<ResponseDto<bool>> Handle(DeletePlanCommand request, CancellationToken cancellationToken)
+        public async Task<ResponseDto<bool>> Handle(DeleteCourseCommand request, CancellationToken cancellationToken)
         {
             try
             { 
