@@ -41,7 +41,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Pyq
             {
                 return ResponseDto<TopicPyqListDto>.Success(
                     new TopicPyqListDto(),
-                    "Is lecture ke sath koi topic mapped nahi hai."
+                    "No topic mapped by this topic."
                 );
             }
              
@@ -89,6 +89,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Pyq
                 Explanation = q.Explanation,
                 ExplanationHindi = q.ExplanationHindi,
                 PYQYear = q.PYQYear,
+                AudioUrl=q.AudioUrl,
                 PYQSession = q.PYQSession,
                 ExamName = q.SourceName ?? "Competitive Exam",
                  

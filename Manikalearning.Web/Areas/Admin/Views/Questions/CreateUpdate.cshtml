@@ -61,8 +61,7 @@
 
 <div class="d-flex align-items-center justify-content-between mb-3">
     <div>
-        <a href="/Admin/Questions" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i>Back to Question Bank</a>
-        <h4 class="fw-bold text-dark mb-0 mt-1">@ViewData["Title"]</h4>
+         <h4 class="fw-bold text-dark mb-0 mt-1">@ViewData["Title"]</h4>
     </div>
 </div>
 
@@ -507,11 +506,13 @@
                 jQuery(this).summernote({
                     height: 190,
                     placeholder: jQuery(this).attr('placeholder') || '',
+                    lineHeights: ['0.8', '1.0', '1.2', '1.4', '1.5', '1.8', '2.0', '2.5', '3.0'],                
                     toolbar: [
                         ['style', ['style']],
                         ['font', ['bold', 'italic', 'underline', 'superscript', 'subscript', 'clear']],
                         ['color', ['color']],
                         ['para', ['ul', 'ol', 'paragraph']],
+                        ['height', ['height']],
                         ['table', ['table']],
                         ['insert', ['link', 'picture']]                       
                     ],

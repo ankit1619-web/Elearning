@@ -24,6 +24,7 @@
         public string ExamName { get; set; } = string.Empty;
         public int? PYQYear { get; set; }
         public string? PYQSession { get; set; }
+        public string? AudioUrl { get; set; }
         public bool IsBookmarked { get; set; }
     }
 }

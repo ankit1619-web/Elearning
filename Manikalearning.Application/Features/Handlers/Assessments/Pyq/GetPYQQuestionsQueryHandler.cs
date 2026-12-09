@@ -84,6 +84,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Pyq
                 Explanation = q.Explanation,
                 ExplanationHindi = q.ExplanationHindi,
                 PYQYear = q.PYQYear,
+                AudioUrl=q.AudioUrl,
                 PYQSession = q.PYQSession,
                 ExamName = q.SourceName ?? "Competitive Exam",
 

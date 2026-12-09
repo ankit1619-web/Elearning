@@ -70,6 +70,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Pyq
                         OptionC = opts.ElementAtOrDefault(2),
                         OptionD = opts.ElementAtOrDefault(3),
                         Explanation = x.Explanation,
+                        AudioUrl=x.AudioUrl,
                         ExplanationHindi = x.ExplanationHindi, 
                         ExamName = $"{label} {x.PYQYear}" + (string.IsNullOrWhiteSpace(x.PYQSession) ? "" : $" - {x.PYQSession}")
                     };

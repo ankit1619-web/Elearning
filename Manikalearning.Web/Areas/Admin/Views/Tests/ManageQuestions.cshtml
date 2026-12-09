@@ -1,4 +1,5 @@
-﻿@model List<Manikalearning.Application.DTOs.TestQuestionDto>
+﻿@using Manikalearning.Web.Helpers
+@model List<Manikalearning.Application.DTOs.TestQuestionDto>
 @{
     var test = ViewBag.Test as Manikalearning.Application.DTOs.TestDto;
     ViewData["Title"] = $"Manage Questions - {test?.TestName}";
@@ -122,7 +123,7 @@
                                                 <i class="bi bi-grip-vertical fs-6 grab-icon"></i>
                                             </td>
                                             <td class="py-2">
-                                                <div class="fw-semibold text-dark question-text-clamp small">@q.QuestionText</div>
+                                                <div class="fw-semibold text-dark question-text-clamp small">@RichTextExtensions.Plain(q.QuestionText, 160)</div>
                                                 <small class="text-muted d-block" style="font-size: 0.72rem;">
                                                     <span class="badge bg-light text-secondary border fw-normal me-1 py-0 px-1">
                                                         @(string.IsNullOrEmpty(q.SubjectName) ? "General" : q.SubjectName)
@@ -134,7 +135,7 @@
                                                 </small>
                                             </td>
                                             <td class="py-2">
-                                                <input type="number" step="0.5" min="0" class="form-control form-control-sm text-center fw-bold rounded-1 txt-marks py-0" style="height: 28px; font-size: 0.8rem;" value="@q.Marks" onchange="recalculateTotals()" />
+                                                <input  class="form-control form-control-sm text-center fw-bold rounded-1 txt-marks py-0" style="height: 28px; font-size: 0.8rem;" value="@q.Marks" onchange="recalculateTotals()" />
                                             </td>
                                             <td class="text-center py-2">
                                                 <button class="btn btn-sm btn-action-delete rounded-circle" onclick="removeQuestion(this, '@q.QuestionId')" title="Remove question">
@@ -331,7 +332,7 @@
         function loadQuestionBank() {
             $.get('@Url.Action("GetAvailableQuestions", "Tests")', { subjectId: '@test?.SubjectId' }, function(res) {
                 if (res.success || res.isSuccess) {
-                    availableQuestionsBank = res.data || [];
+                    availableQuestionsBank = (res.data || []).map(q => ({ ...q, plainText: htmlToPlain(q.questionText) }));
                     renderQuestionBank(availableQuestionsBank);
                 } else {
                     $('#questionBankContainer').html('<div class="text-danger p-2 text-center small"><i class="bi bi-exclamation-triangle me-1"></i> Failed to load question bank.</div>');
@@ -360,7 +361,7 @@
             }
 
             filtered.forEach(q => {
-               const safeTitle = escapeHtml(q.questionText);
+               const safeTitle = escapeHtml(q.plainText);
                const cardHtml = `
                    <div class="bank-item-card p-2 bank-item" title="${safeTitle}" data-id="${escapeHtml(q.questionId)}">
                        <div class="d-flex justify-content-between align-items-start gap-2">
@@ -388,7 +389,7 @@
        
            addQuestion(
                q.questionId,
-               q.questionText || '',
+               q.plainText || '',
                q.subjectName || '',
                q.defaultMarks ?? 1
            );
@@ -414,7 +415,7 @@
                        </small>
                    </td>
                    <td class="py-2">
-                       <input type="number" step="0.5" min="0" class="form-control form-control-sm text-center fw-bold rounded-1 txt-marks py-0" style="height: 28px; font-size: 0.8rem;" value="${safeMarks}" onchange="recalculateTotals()" />
+                       <input   class="form-control form-control-sm text-center fw-bold rounded-1 txt-marks py-0" style="height: 28px; font-size: 0.8rem;" value="${safeMarks}" onchange="recalculateTotals()" />
                    </td>
                    <td class="text-center py-2">
                        <button type="button" class="btn btn-sm btn-action-delete rounded-circle" onclick="removeQuestion(this, '${safeId}')" title="Remove question">
@@ -522,8 +523,13 @@
 
         function filterQuestionBank() {
             const query = $('#bankSearch').val().toLowerCase();
-            const filtered = availableQuestionsBank.filter(q => q.questionText.toLowerCase().includes(query));
+            const filtered = availableQuestionsBank.filter(q => (q.plainText || '').toLowerCase().includes(query));
             renderQuestionBank(filtered);
+        }
+         
+        function htmlToPlain(html) {
+            const doc = new DOMParser().parseFromString(html || '', 'text/html');
+            return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
         }
 
         function escapeHtml(str) {

@@ -8,16 +8,33 @@
     var opts = new[] { q.OptionA, q.OptionB, q.OptionC, q.OptionD };
     var counts = new int[4];
     foreach (var s in Model.Statuses) counts[s]++;
-     
+
     var m0 = Model.SecondsLeft / 60;
     var s0 = Model.SecondsLeft % 60;
     var qid = q.QuestionId.ToString() ?? "";
     if (qid.Length > 8) qid = qid.Substring(0, 8);
-     
+
     var exitUrl = string.IsNullOrEmpty(Model.ExitUrl) ? (Url.Action("Index", Model.Controller, new { area = "Student" }) ?? "/") : Model.ExitUrl;
+
+    string? audioSrc = null;
+    if (!string.IsNullOrWhiteSpace(q.AudioUrl))
+    {
+        if (q.AudioUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            q.AudioUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            q.AudioUrl.StartsWith("/"))
+        {
+            audioSrc = q.AudioUrl;
+        }
+        else
+        {
+            var cleanAudioFile = System.IO.Path.GetFileName(q.AudioUrl);
+            audioSrc = Url.Action("GetAudio", Model.Controller, new { area = "Student", fileName = cleanAudioFile })
+                       ?? $"/Student/{Model.Controller}/GetAudio?fileName={Uri.EscapeDataString(cleanAudioFile)}";
+        }
+    }
 }
 
-@section Head { 
+@section Head {
     <meta http-equiv="refresh" content="@(Model.SecondsLeft + 1);url=@Url.Action("Question", Model.Controller, new { area = "Student", q = Model.Index })" />
 }
 
@@ -61,13 +78,31 @@
                 <div class="q-hindi">@Html.RichText(q.QuestionTextHindi)</div>
             }
 
+            @if (!string.IsNullOrWhiteSpace(audioSrc))
+            {
+                <div class="q-audio mb-3 p-2 rounded-3 border bg-light d-flex align-items-center gap-2">
+                    <i class="bi bi-volume-up-fill text-primary fs-5"></i>
+                    <audio controls preload="none" controlsList="nodownload" oncontextmenu="return false;" class="w-100" style="height:36px;">
+                        <source src="@audioSrc" />
+                        Your browser does not support audio playback.
+                    </audio>
+                </div>
+            }
+
             <div class="opts" role="radiogroup" aria-label="Options">
-                @for (var n = 1; n <= 4; n++)
+                @{
+                    var validOptions = opts
+                        .Select((text, idx) => new { Text = text, Value = idx + 1 })
+                        .Where(x => !string.IsNullOrWhiteSpace(x.Text))
+                        .ToList();
+                }
+
+                @foreach (var item in validOptions)
                 {
-                    <label class="opt" title="@opts[n-1]" >
-                        <input type="radio" name="option" value="@n" @(Model.Selected == n ? "checked" : null) />
-                        <span class="dot">@n</span>
-                        <span class="txt">@opts[n - 1]</span>
+                    <label class="opt" title="@item.Text">
+                        <input type="radio" name="option" value="@item.Value" @(Model.Selected == item.Value ? "checked" : null) />
+                        <span class="dot">@item.Value</span>
+                        <span class="txt">@item.Text</span>
                     </label>
                 }
             </div>
@@ -77,10 +112,10 @@
                 <details class="exp">
                     <summary class="b b-soft b-sm">Explanation</summary>
                     <div class="exp-body">
-                        @q.Explanation
+                        @Html.RichText(q.Explanation)
                         @if (!string.IsNullOrWhiteSpace(q.ExplanationHindi))
                         {
-                            <div style="margin-top:.4rem;opacity:.85">@q.ExplanationHindi</div>
+                            <div style="margin-top:.4rem;opacity:.85">@Html.RichText(q.ExplanationHindi)</div>
                         }
                     </div>
                 </details>
@@ -113,6 +148,7 @@
         </div>
     </div>
 </form>
+
 <div id="autoSubmitWarning"
      role="alert"
      aria-live="assertive"
@@ -133,7 +169,7 @@
         var el = document.getElementById('pyqTimer');
         if (!el) return;
 
-        var WARN_SECONDS = 10;  
+        var WARN_SECONDS = 10;
         var end = Date.now() + @Model.SecondsLeft * 1000;
         var warnBox = document.getElementById('autoSubmitWarning');
         var warnSec = document.getElementById('autoSubmitSec');
@@ -188,4 +224,4 @@
         tick();
         var timer = setInterval(tick, 1000);
     })();
-</script>
+</script> 

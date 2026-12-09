@@ -5,6 +5,7 @@ using Manikalearning.Application.Features.Commands.Assessments.Pyq;
 using Manikalearning.Application.Features.Commands.Students;
 using Manikalearning.Application.Features.Handlers.Assessments.Pyq;
 using Manikalearning.Application.Features.Handlers.Students;
+using Manikalearning.Application.Interface;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -51,9 +52,10 @@ namespace Manikalearning.Web.Areas.Student.Controllers
 
         private readonly IMediator _mediator;
         private readonly IDistributedCache _cache;
-
-        public PyqTestController(IMediator mediator, IDistributedCache cache)
+        private readonly IQuestionAudioStorage _audio;
+        public PyqTestController(IMediator mediator, IDistributedCache cache, IQuestionAudioStorage audio)
         {
+            _audio = audio;
             _mediator = mediator;
             _cache = cache;
         }
@@ -204,6 +206,14 @@ namespace Manikalearning.Web.Areas.Student.Controllers
                 Marked = st.Answers.Count(a => a.Status == 3),
                 SecondsLeft = SecondsLeft(st)
             });
+        }
+
+        [HttpGet("GetAudio")]
+        public IActionResult GetAudio(string fileName)
+        {
+            var path = _audio.PhysicalPath(fileName);
+            if (path == null || !System.IO.File.Exists(path)) return NotFound();
+            return PhysicalFile(path, _audio.ContentType(path), enableRangeProcessing: true);
         }
 
         [HttpPost("review")]
