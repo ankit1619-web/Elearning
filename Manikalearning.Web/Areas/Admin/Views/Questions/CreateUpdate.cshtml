@@ -1,0 +1,666 @@
+﻿@model Manikalearning.Web.Areas.Admin.ViewModels.QuestionViewModel
+@using Manikalearning.Domain.Enums
+@{
+    bool isEdit = Model.QuestionId != Guid.Empty;
+    ViewData["Title"] = isEdit ? "Edit Question" : "Add Question";
+    ViewData["HeaderTitle"] = "Questions";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    var initialOptions = Model.Options.Select(o => new
+    {
+        id = o.OptionId,
+        text = o.OptionText,
+        hi = o.OptionTextHindi,
+        correct = o.IsCorrect
+    }).ToList();
+}
+
+<style>
+    .q-section {
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 2px 10px rgba(30,41,90,.06);
+        background: #fff;
+    }
+
+        .q-section .q-title {
+            font-weight: 700;
+            color: #1e1b4b;
+            font-size: 1rem;
+        }
+
+    .q-lang-badge {
+        font-size: .72rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+    }
+
+    .q-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        background: rgba(255,255,255,.96);
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .note-editor.note-frame {
+        border-radius: 10px !important;
+        border: 1px solid #dee2e6 !important;
+        overflow: hidden;
+    }
+
+    .note-toolbar {
+        background: #f8f9fa !important;
+        border-bottom: 1px solid #e9ecef !important;
+    }
+
+    .fs-7 {
+        font-size: .8rem;
+    }
+</style>
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <a href="/Admin/Questions" class="text-decoration-none small text-muted"><i class="bi bi-arrow-left me-1"></i>Back to Question Bank</a>
+        <h4 class="fw-bold text-dark mb-0 mt-1">@ViewData["Title"]</h4>
+    </div>
+</div>
+
+<form id="questionForm" asp-area="Admin" asp-controller="Questions" asp-action="@(isEdit ? "Edit" : "Create")" method="post" enctype="multipart/form-data" novalidate>
+    @Html.AntiForgeryToken()
+    @if (isEdit)
+    {
+        <input type="hidden" asp-for="QuestionId" />
+    }
+
+    <div class="q-section p-4 mb-3">
+        <div class="q-title mb-3"><i class="bi bi-diagram-3 me-2 text-primary"></i>Category & Type</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="SubjectId" class="form-label small fw-semibold text-muted">Subject *</label>
+                <select asp-for="SubjectId" asp-items="Model.SubjectsList" class="form-select form-select-sm rounded-2 shadow-none" id="ddlSubject" required>
+                    <option value="">-- Select Subject --</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="SectionId" class="form-label small fw-semibold text-muted">Section *</label>
+                <select asp-for="SectionId" asp-items="Model.SectionsList" class="form-select form-select-sm rounded-2 shadow-none" id="ddlSection" required>
+                    <option value="">-- Select Section --</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="TopicId" class="form-label small fw-semibold text-muted">Topic *</label>
+                <select asp-for="TopicId" asp-items="Model.TopicsList" class="form-select form-select-sm rounded-2 shadow-none" id="ddlTopic" required>
+                    <option value="">-- Select Topic --</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="SubTopicId" class="form-label small fw-semibold text-muted">SubTopic</label>
+                <select asp-for="SubTopicId" asp-items="Model.SubTopicsList" class="form-select form-select-sm rounded-2 shadow-none" id="ddlSubTopic">
+                    <option value="">-- Select SubTopic --</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="QuestionType" class="form-label small fw-semibold text-muted">Question Type *</label>
+                <select asp-for="QuestionType" asp-items="Html.GetEnumSelectList<QuestionType>()" class="form-select form-select-sm rounded-2 shadow-none" id="ddlQuestionType" required></select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="PassageId" class="form-label small fw-semibold text-muted">Passage (Comprehension)</label>
+                <select asp-for="PassageId" asp-items="Model.PassagesList" class="form-select form-select-sm rounded-2 shadow-none" id="ddlPassage">
+                    <option value="">-- None --</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="q-section p-4 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="q-title"><i class="bi bi-question-circle me-2 text-primary"></i>Question</div>
+            <button type="button" class="btn btn-sm btn-outline-success rounded-2 py-1" id="btnAutoTranslate" title="Auto translate English fields to Hindi">
+                <i class="bi bi-translate me-1"></i> Auto Translate (EN ➔ HI)
+            </button>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <label asp-for="QuestionText" class="form-label small fw-semibold text-muted">
+                    <span class="badge bg-primary q-lang-badge me-1">EN</span> Question Text (English) *
+                </label>
+                <textarea asp-for="QuestionText" id="txtQuestionEn" class="form-control rich-editor-question" rows="3" placeholder="Enter question in English..."></textarea>
+            </div>
+            <div class="col-lg-6">
+                <label asp-for="QuestionTextHindi" class="form-label small fw-semibold text-muted">
+                    <span class="badge bg-warning text-dark q-lang-badge me-1">हिं</span> प्रश्न (हिंदी)
+                </label>
+                <textarea asp-for="QuestionTextHindi" id="txtQuestionHi" class="form-control rich-editor-question" rows="3" placeholder="हिंदी में प्रश्न दर्ज करें..."></textarea>
+            </div>
+        </div>
+
+        <div class="mt-3 p-3 bg-light rounded-3 border">
+            <label class="form-label small fw-semibold text-muted mb-1">
+                <i class="bi bi-volume-up-fill me-1"></i> Question Audio (optional)
+            </label>
+
+            @if (!string.IsNullOrWhiteSpace(Model.AudioUrl))
+            {
+                <div class="mb-2 p-2 bg-white border rounded-2">
+                    <audio controls preload="none" class="w-100"
+                           src="@Url.Action("GetAudio", "Questions", new { area = "Admin", fileName = Model.AudioUrl })"></audio>
+                    <div class="form-check mt-1">
+                        <input class="form-check-input shadow-none" type="checkbox" asp-for="RemoveAudio" id="chkRemoveAudio" />
+                        <label class="form-check-label small text-danger" for="chkRemoveAudio">Remove current audio</label>
+                    </div>
+                </div>
+            }
+
+            <input asp-for="AudioFile" type="file" id="fileQuestionAudio" class="form-control form-control-sm rounded-2 shadow-none"
+                   accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a,.aac" />
+            <audio id="audioLivePreview" controls class="w-100 mt-2 d-none"></audio>
+            <div class="form-text fs-7">MP3 / WAV / OGG / M4A / AAC, max 10 MB. Choosing a new file will replace the existing one.</div>
+        </div>
+    </div>
+
+    <div class="q-section p-4 mb-3" id="optionsWrapper">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="q-title"><i class="bi bi-list-check me-2 text-primary"></i>Options</span>
+                <span id="optionTypeHint" class="badge bg-light text-info border ms-2 fs-7">Select correct option</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-2 py-1 px-3" id="btnAddOption">
+                <i class="bi bi-plus-lg me-1"></i>Add Option
+            </button>
+        </div>
+
+        <div class="row g-2 text-muted small fw-semibold px-1 mb-1 d-none d-lg-flex">
+            <div class="col-auto" style="width: 52px;"></div>
+            <div class="col">English</div>
+            <div class="col">हिंदी (Hindi)</div>
+            <div class="col-auto" style="width: 150px;"></div>
+        </div>
+
+        <div id="optionsContainer"></div>
+    </div>
+
+    <div class="q-section p-4 mb-3">
+        <div class="q-title mb-3"><i class="bi bi-lightbulb me-2 text-primary"></i>Solution</div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-lg-6">
+                <label asp-for="ShortExplanation" class="form-label small fw-semibold text-muted">
+                    <span class="badge bg-primary q-lang-badge me-1">EN</span> Short Hint
+                </label>
+                <input asp-for="ShortExplanation" id="txtShortEn" class="form-control form-control-sm rounded-2 shadow-none" placeholder="Brief hint..." />
+            </div>
+            <div class="col-lg-6">
+                <label asp-for="ShortExplanationHindi" class="form-label small fw-semibold text-muted">
+                    <span class="badge bg-warning text-dark q-lang-badge me-1">हिं</span> संक्षिप्त संकेत
+                </label>
+                <input asp-for="ShortExplanationHindi" id="txtShortHi" class="form-control form-control-sm rounded-2 shadow-none" placeholder="संक्षिप्त संकेत..." />
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <label asp-for="Explanation" class="form-label small fw-semibold text-muted">
+                    <span class="badge bg-primary q-lang-badge me-1">EN</span> Detailed Solution
+                </label>
+                <textarea asp-for="Explanation" id="txtExplanationEn" class="form-control rich-editor-question" rows="3" placeholder="Detailed explanation..."></textarea>
+            </div>
+            <div class="col-lg-6">
+                <label asp-for="ExplanationHindi" class="form-label small fw-semibold text-muted">
+                    <span class="badge bg-warning text-dark q-lang-badge me-1">हिं</span> विस्तृत हल
+                </label>
+                <textarea asp-for="ExplanationHindi" id="txtExplanationHi" class="form-control rich-editor-question" rows="3" placeholder="विस्तृत हल..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="q-section p-4 mb-3">
+        <div class="q-title mb-3"><i class="bi bi-sliders me-2 text-primary"></i>Settings</div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label asp-for="Difficulty" class="form-label small fw-semibold text-muted">Difficulty</label>
+                <select asp-for="Difficulty" asp-items="Html.GetEnumSelectList<DifficultyLevel>()" class="form-select form-select-sm rounded-2 shadow-none"></select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Marks" class="form-label small fw-semibold text-muted">Marks *</label>
+                <input asp-for="Marks" type="number" step="0.25" class="form-control form-control-sm rounded-2 shadow-none" required />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="NegativeMarks" class="form-label small fw-semibold text-muted">Negative Marks *</label>
+                <input asp-for="NegativeMarks" type="number" step="0.05" class="form-control form-control-sm rounded-2 shadow-none" required />
+            </div>
+        </div>
+
+        <div class="p-3 bg-light rounded-3 border mb-3">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input shadow-none" type="checkbox" asp-for="IsPYQ" id="pyqSwitch" />
+                        <label class="form-check-label fw-semibold text-dark small" for="pyqSwitch">Is PYQ?</label>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <input asp-for="SourceName" placeholder="Source (e.g. NCERT Class 11)" class="form-control form-control-sm rounded-2 shadow-none" />
+                </div>
+            </div>
+
+            <div id="pyqFields" class="row g-2 mt-1 @(Model.IsPYQ ? "" : "d-none")">
+                <div class="col-md-6">
+                    <input asp-for="PYQYear" type="number" placeholder="Year e.g. 2024" class="form-control form-control-sm rounded-2 shadow-none" />
+                </div>
+                <div class="col-md-6">
+                    <input asp-for="PYQSession" placeholder="Shift 1 / June" class="form-control form-control-sm rounded-2 shadow-none" />
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-4">
+            <div class="form-check form-switch">
+                <input class="form-check-input shadow-none" type="checkbox" asp-for="IsActive" />
+                <label class="form-check-label small fw-semibold text-dark" asp-for="IsActive">Active</label>
+            </div>
+            <div class="form-check form-switch">
+                <input class="form-check-input shadow-none" type="checkbox" asp-for="IsApproved" />
+                <label class="form-check-label small fw-semibold text-dark" asp-for="IsApproved">Approved</label>
+            </div>
+        </div>
+    </div>
+
+    <div class="q-actions py-3 px-4 rounded-top-4 d-flex justify-content-end gap-2">
+        <a href="/Admin/Questions" class="btn btn-light rounded-3 px-4">Cancel</a>
+        <button type="submit" id="btnSaveQuestion" class="btn btn-primary-custom px-4 shadow-sm">
+            <i class="bi bi-check-lg me-1"></i> Save Question
+        </button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        'use strict';
+
+        const optionLabels = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+        const initialOptions = @Html.Raw(Json.Serialize(initialOptions));
+        const form = document.getElementById('questionForm');
+        const container = document.getElementById('optionsContainer');
+        const EMPTY_GUID = '00000000-0000-0000-0000-000000000000';
+
+        const pyqSwitch = document.getElementById('pyqSwitch');
+        const pyqFields = document.getElementById('pyqFields');
+        if (pyqSwitch && pyqFields) {
+            pyqSwitch.addEventListener('change', function () {
+                pyqFields.classList.toggle('d-none', !this.checked);
+            });
+        }
+
+        function getSelectedQuestionType() {
+            const select = document.getElementById('ddlQuestionType');
+            if (!select) return "MCQ";
+
+            const selectedOption = select.options[select.selectedIndex];
+            const selectedText = selectedOption ? selectedOption.text.toUpperCase().replace(/\s+/g, '') : '';
+            const selectedVal = select.value;
+
+            if (selectedText.includes("MULTIPLE") || selectedText.includes("MSQ") || selectedVal === "2") return "MSQ";
+            if (selectedText.includes("NUMERICAL") || selectedText.includes("NAT") || selectedText.includes("SUBJECTIVE") || selectedVal === "3" || selectedVal === "5") return "NUMERICAL";
+            return "MCQ";
+        }
+
+        function buildOptionRow(index, opt) {
+            const labelText = optionLabels[index] || `Opt ${index + 1}`;
+            const wrap = document.createElement('div');
+            wrap.className = 'card mb-2 border shadow-none option-row';
+            wrap.setAttribute('data-index', index);
+            wrap.innerHTML = `
+                <div class="card-body p-2">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-auto" style="width: 52px;">
+                            <span class="badge bg-light text-dark border fs-6 px-3 option-label-text">${labelText}</span>
+                            <input type="hidden" class="option-id" name="Options[${index}].OptionId" />
+                            <input type="hidden" class="option-label" name="Options[${index}].OptionLabel" value="${labelText}" />
+                            <input type="hidden" class="option-display-order" name="Options[${index}].DisplayOrder" value="${index + 1}" />
+                        </div>
+                        <div class="col-12 col-lg">
+                            <input type="text" name="Options[${index}].OptionText" class="form-control form-control-sm shadow-none option-text-input option-text-en" placeholder="Option Text (English)" required />
+                        </div>
+                        <div class="col-12 col-lg">
+                            <input type="text" name="Options[${index}].OptionTextHindi" class="form-control form-control-sm shadow-none option-text-hi" placeholder="विकल्प पाठ (हिंदी)" />
+                        </div>
+                        <div class="col-auto d-flex align-items-center gap-2" style="min-width: 150px;">
+                            <div class="d-flex align-items-center option-selector-container">
+                                <input class="form-check-input mt-0 option-correct-input" type="radio" name="CorrectOptionIndex" value="${index}" required />
+                                <span class="ms-1 small text-muted fs-7">Correct</span>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-remove-option px-2" title="Remove Option">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+
+            wrap.querySelector('.option-id').value = (opt && opt.id) ? opt.id : EMPTY_GUID;
+            wrap.querySelector('.option-text-en').value = (opt && opt.text) || '';
+            wrap.querySelector('.option-text-hi').value = (opt && opt.hi) || '';
+            if (opt && opt.correct) wrap.querySelector('.option-correct-input').checked = true;
+            return wrap;
+        }
+
+        function reindexOptions() {
+            const selectedType = getSelectedQuestionType();
+            const rows = container.querySelectorAll('.option-row');
+
+            rows.forEach((row, index) => {
+                const labelText = optionLabels[index] || `Opt ${index + 1}`;
+                row.setAttribute('data-index', index);
+
+                const labelTextEl = row.querySelector('.option-label-text');
+                if (labelTextEl) labelTextEl.textContent = labelText;
+
+                const set = (sel, name, val) => {
+                    const el = row.querySelector(sel);
+                    if (!el) return;
+                    el.setAttribute('name', name);
+                    if (val !== undefined) el.value = val;
+                };
+                set('.option-id', `Options[${index}].OptionId`);
+                set('.option-label', `Options[${index}].OptionLabel`, labelText);
+                set('.option-display-order', `Options[${index}].DisplayOrder`, index + 1);
+                set('.option-text-input', `Options[${index}].OptionText`);
+                set('.option-text-hi', `Options[${index}].OptionTextHindi`);
+
+                const selectorDiv = row.querySelector('.option-selector-container');
+                if (selectorDiv) {
+                    const existingInput = selectorDiv.querySelector('input');
+                    const isChecked = existingInput && existingInput.checked ? 'checked' : '';
+
+                    if (selectedType === "MSQ") {
+                        selectorDiv.innerHTML = `
+                            <input class="form-check-input mt-0 option-correct-input" type="checkbox" name="Options[${index}].IsCorrect" value="true" ${isChecked} />
+                            <span class="ms-1 small text-muted fs-7">Correct</span>`;
+                    } else {
+                        selectorDiv.innerHTML = `
+                            <input class="form-check-input mt-0 option-correct-input" type="radio" name="CorrectOptionIndex" value="${index}" ${isChecked} ${selectedType === "NUMERICAL" ? '' : 'required'} />
+                            <span class="ms-1 small text-muted fs-7">Correct</span>`;
+                    }
+                }
+            });
+
+            container.querySelectorAll('.btn-remove-option').forEach(btn => { btn.disabled = (rows.length <= 2); });
+        }
+
+        function handleQuestionTypeChange() {
+            const type = getSelectedQuestionType();
+            const wrapper = document.getElementById('optionsWrapper');
+            const hintEl = document.getElementById('optionTypeHint');
+
+            if (type === "NUMERICAL") {
+                wrapper.classList.add('d-none');
+                wrapper.querySelectorAll('input').forEach(i => { i.required = false; });
+            } else {
+                wrapper.classList.remove('d-none');
+                wrapper.querySelectorAll('.option-text-input').forEach(i => { i.required = true; });
+                if (hintEl) hintEl.textContent = type === "MSQ" ? "Select one or more correct options" : "Select radio button for single correct option";
+                reindexOptions();
+            }
+        }
+
+        function addOptionRow(opt) {
+            const index = container.querySelectorAll('.option-row').length;
+            if (index >= 10) return;
+            container.appendChild(buildOptionRow(index, opt));
+            reindexOptions();
+        }
+
+        (initialOptions && initialOptions.length ? initialOptions : [{}, {}, {}, {}]).forEach(o => addOptionRow(o));
+        handleQuestionTypeChange();
+
+        document.getElementById('btnAddOption').addEventListener('click', e => { e.preventDefault(); addOptionRow(); });
+
+        container.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-remove-option');
+            if (!btn) return;
+            e.preventDefault();
+            if (container.querySelectorAll('.option-row').length > 2) {
+                btn.closest('.option-row').remove();
+                reindexOptions();
+            }
+        });
+
+        document.getElementById('ddlQuestionType').addEventListener('change', handleQuestionTypeChange);
+
+        function populateDropdown(selectElement, url, defaultText) {
+            if (!selectElement) return;
+            selectElement.innerHTML = `<option value="">${defaultText}</option>`;
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    data.forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.id || item.value;
+                        opt.textContent = item.name || item.text;
+                        selectElement.appendChild(opt);
+                    });
+                })
+                .catch(err => console.error("Error loading dropdown data:", err));
+        }
+
+        const ddlSubject = document.getElementById('ddlSubject');
+        const ddlSection = document.getElementById('ddlSection');
+        const ddlTopic = document.getElementById('ddlTopic');
+        const ddlSubTopic = document.getElementById('ddlSubTopic');
+        const ddlPassage = document.getElementById('ddlPassage');
+
+        ddlSubject.addEventListener('change', function () {
+            ddlSection.innerHTML = '<option value="">-- Select Section --</option>';
+            ddlTopic.innerHTML = '<option value="">-- Select Topic --</option>';
+            ddlSubTopic.innerHTML = '<option value="">-- Select SubTopic --</option>';
+            if (this.value) populateDropdown(ddlSection, '/Admin/Questions/GetSections?subjectId=' + encodeURIComponent(this.value), '-- Select Section --');
+        });
+
+        ddlSection.addEventListener('change', function () {
+            ddlTopic.innerHTML = '<option value="">-- Select Topic --</option>';
+            ddlSubTopic.innerHTML = '<option value="">-- Select SubTopic --</option>';
+            if (this.value) populateDropdown(ddlTopic, '/Admin/Questions/GetTopics?sectionId=' + encodeURIComponent(this.value), '-- Select Topic --');
+        });
+
+        ddlTopic.addEventListener('change', function () {
+            ddlSubTopic.innerHTML = '<option value="">-- Select SubTopic --</option>';
+            ddlPassage.innerHTML = '<option value="">-- None --</option>';
+            if (this.value) {
+                populateDropdown(ddlSubTopic, '/Admin/Questions/GetSubTopics?topicId=' + encodeURIComponent(this.value), '-- Select SubTopic --');
+                populateDropdown(ddlPassage, '/Admin/Questions/GetPassages?topicId=' + encodeURIComponent(this.value), '-- None --');
+            }
+        });
+
+        function isEditorEmpty(html) {
+            if (!html) return true;
+            const div = document.createElement('div');
+            div.innerHTML = html;
+            const text = (div.textContent || '').replace(/\u00a0/g, ' ').trim();
+            return !text && !/<img/i.test(html);
+        }
+
+        function getEditorHtml(sel) {
+            const $el = window.jQuery ? jQuery(sel) : null;
+            if (!$el || !$el.length) { const el = document.querySelector(sel); return el && !isEditorEmpty(el.value) ? el.value : ''; }
+            const html = $el.data('summernote') ? $el.summernote('code') : ($el.val() || '');
+            return isEditorEmpty(html) ? '' : html;
+        }
+
+        function setEditorHtml(sel, html) {
+            const $el = jQuery(sel);
+            if ($el.data('summernote')) $el.summernote('code', html);
+            else $el.val(html);
+        }
+
+        function syncEditors() {
+            if (!window.jQuery) return;
+            jQuery('.rich-editor-question').each(function () {
+                if (jQuery(this).data('summernote')) jQuery(this).val(jQuery(this).summernote('code'));
+            });
+        }
+
+        function initEditors() {
+            jQuery('.rich-editor-question').each(function () {
+                if (jQuery(this).data('summernote')) return;
+                jQuery(this).summernote({
+                    height: 190,
+                    placeholder: jQuery(this).attr('placeholder') || '',
+                    toolbar: [
+                        ['style', ['style']],
+                        ['font', ['bold', 'italic', 'underline', 'superscript', 'subscript', 'clear']],
+                        ['color', ['color']],
+                        ['para', ['ul', 'ol', 'paragraph']],
+                        ['table', ['table']],
+                        ['insert', ['link', 'picture']]                       
+                    ],
+                    callbacks: {
+                        onImageUpload: function (files) {
+                            const $ed = jQuery(this);
+                            for (let i = 0; i < files.length; i++) {
+                                const reader = new FileReader();
+                                reader.onload = e => $ed.summernote('insertImage', e.target.result);
+                                reader.readAsDataURL(files[i]);
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        function loadSummernote(attempt) {
+            attempt = attempt || 0;
+            if (!window.jQuery) {
+                if (attempt < 50) setTimeout(() => loadSummernote(attempt + 1), 100);
+                else console.error('jQuery not loaded.');
+                return;
+            }
+            if (jQuery.fn.summernote) { initEditors(); return; }
+
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css';
+            document.head.appendChild(css);
+
+            const js = document.createElement('script');
+            js.src = 'https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js';
+            js.onload = initEditors;
+            js.onerror = () => console.error('Summernote library not loaded.');
+            document.head.appendChild(js);
+        }
+
+        window.addEventListener('load', () => loadSummernote(0));
+
+        const fileAudio = document.getElementById('fileQuestionAudio');
+        if (fileAudio) {
+            fileAudio.addEventListener('change', function () {
+                const preview = document.getElementById('audioLivePreview');
+                const f = this.files && this.files[0];
+                if (!f) { preview.classList.add('d-none'); preview.removeAttribute('src'); return; }
+                if (f.size > 10 * 1024 * 1024) {
+                    alert('Audio file must be smaller than 10 MB.');
+                    this.value = '';
+                    preview.classList.add('d-none'); preview.removeAttribute('src');
+                    return;
+                }
+                preview.src = URL.createObjectURL(f);
+                preview.classList.remove('d-none');
+            });
+        }
+
+        async function translateApi(text, targetLang = 'hi') {
+            if (!text) return '';
+            const body = new URLSearchParams();
+            body.append('text', text);
+            body.append('targetLang', targetLang);
+
+            const response = await fetch('/Admin/Questions/AutoTranslate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body.toString()
+            });
+            if (!response.ok) return '';
+            const data = await response.json();
+            return data && data.translatedText ? data.translatedText : '';
+        }
+
+        const btnAutoTranslate = document.getElementById('btnAutoTranslate');
+        btnAutoTranslate.addEventListener('click', async function () {
+            const originalText = btnAutoTranslate.innerHTML;
+            btnAutoTranslate.disabled = true;
+            btnAutoTranslate.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Translating...';
+
+            try {
+                const jobs = [];
+
+                const qEn = getEditorHtml('#txtQuestionEn');
+                if (qEn) jobs.push(translateApi(qEn).then(t => { if (t) setEditorHtml('#txtQuestionHi', t); }));
+
+                const exEn = getEditorHtml('#txtExplanationEn');
+                if (exEn) jobs.push(translateApi(exEn).then(t => { if (t) setEditorHtml('#txtExplanationHi', t); }));
+
+                const shEn = document.getElementById('txtShortEn');
+                const shHi = document.getElementById('txtShortHi');
+                if (shEn && shEn.value.trim()) jobs.push(translateApi(shEn.value.trim()).then(t => { if (t) shHi.value = t; }));
+
+                const enInputs = container.querySelectorAll('.option-text-en');
+                const hiInputs = container.querySelectorAll('.option-text-hi');
+                enInputs.forEach((enInput, i) => {
+                    if (enInput.value.trim() && hiInputs[i]) {
+                        jobs.push(translateApi(enInput.value.trim()).then(t => { if (t) hiInputs[i].value = t; }));
+                    }
+                });
+
+                await Promise.all(jobs);
+                if (typeof Toast !== 'undefined' && Toast.success) Toast.success("Translated successfully!");
+            } catch (err) {
+                console.error("Translation error:", err);
+                if (typeof Toast !== 'undefined' && Toast.error) Toast.error("Translation failed. Please try again.");
+            } finally {
+                btnAutoTranslate.disabled = false;
+                btnAutoTranslate.innerHTML = originalText;
+            }
+        });
+
+        function showError(msg) {
+            if (typeof Toast !== 'undefined' && Toast.error) Toast.error(msg); else alert(msg);
+        }
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            if (!form.checkValidity()) { form.reportValidity(); return; }
+
+            syncEditors();
+            if (isEditorEmpty(document.getElementById('txtQuestionEn').value)) {
+                showError('Question text (English) is required.');
+                document.getElementById('txtQuestionEn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+            const btn = document.getElementById('btnSaveQuestion');
+            btn.disabled = true;
+            if (typeof Toast !== 'undefined' && Toast.showLoader) Toast.showLoader();
+
+            try {
+                const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                const data = await res.json();
+
+                if (data && data.isSuccess) {
+                    if (typeof Toast !== 'undefined' && Toast.success) Toast.success(data.message || 'Saved successfully.');
+                    setTimeout(() => { window.location.href = '/Admin/Questions'; }, 600);
+                } else {
+                    showError((data && data.message) ? data.message : 'Unable to save the question.');
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                showError('An error occurred while saving the question.');
+                btn.disabled = false;
+            } finally {
+                if (typeof Toast !== 'undefined' && Toast.hideLoader) Toast.hideLoader();
+            }
+        });
+    })();
+</script> 

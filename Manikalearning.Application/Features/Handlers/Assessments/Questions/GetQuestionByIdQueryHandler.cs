@@ -24,7 +24,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Questions
         public async Task<ResponseDto<QuestionDto>> Handle(GetQuestionByIdQuery request, CancellationToken cancellationToken)
         {
             try
-            { 
+            {
                 var q = await _questionRepo.Entity()
                     .AsNoTracking()
                     .Include(x => x.Options)
@@ -35,7 +35,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Questions
                     _logger.LogWarning("Question with ID: {QuestionId} was not found.", request.QuestionId);
                     return ResponseDto<QuestionDto>.Failure($"Question with ID '{request.QuestionId}' not found.");
                 }
-                 
+
                 var dto = new QuestionDto
                 {
                     QuestionId = q.QuestionId,
@@ -47,13 +47,14 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Questions
                     PaperId = q.PaperId,
                     PassageId = q.PassageId,
                     QuestionType = q.QuestionType,
-                     
+
                     QuestionText = q.QuestionText,
                     QuestionTextHindi = q.QuestionTextHindi,
                     Explanation = q.Explanation,
                     ExplanationHindi = q.ExplanationHindi,
                     ShortExplanation = q.ShortExplanation,
                     ShortExplanationHindi = q.ShortExplanationHindi,
+                    AudioUrl = q.AudioUrl,
 
                     Difficulty = q.Difficulty,
                     Marks = q.Marks,
@@ -65,7 +66,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Questions
                     IsApproved = q.IsApproved,
                     IsActive = q.IsActive,
                     CreatedAt = q.CreatedAt,
-                     
+
                     Options = q.Options != null
                         ? q.Options.OrderBy(o => o.DisplayOrder).Select(o => new QuestionOptionDto
                         {
@@ -88,11 +89,9 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Questions
                 return ResponseDto<QuestionDto>.Failure("Operation was canceled.");
             }
             catch (Exception ex)
-            {
-                // 3. Log Exception details
+            { 
                 _logger.LogError(ex, "An error occurred while fetching question details for ID: {QuestionId}", request.QuestionId);
-
-                // 4. Return Structured Failure Response
+                 
                 return ResponseDto<QuestionDto>.Failure("An unexpected error occurred while processing your request. Please try again.");
             }
         }

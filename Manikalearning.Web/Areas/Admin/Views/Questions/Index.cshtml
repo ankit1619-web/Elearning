@@ -1,5 +1,6 @@
 ﻿@using Manikalearning.Application.DTOs
 @using Manikalearning.Domain.Enums
+@using Manikalearning.Web.Helpers
 @model List<QuestionDto>
 
 @{
@@ -9,27 +10,27 @@
     var selectedTopicId = ViewData["TopicId"] as Guid?;
     var selectedSubTopicId = ViewData["SubTopicId"] as Guid?;
 }
-
+ 
 @Html.AntiForgeryToken()
 
 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
             <h5 class="fw-bold text-dark mb-0">Question Bank <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2.5 py-1">@Model.Count Total</span></h5>
-               <p class="text-muted small mb-0">Manage questions, choices, explanations, and PYQs.</p>
-        </div>   
+            <p class="text-muted small mb-0">Manage questions, choices, explanations, and PYQs.</p>
+        </div>
         <div class="d-flex align-items-center gap-2">
             <div class="input-group input-group-sm rounded-3 overflow-hidden border">
                 <span class="input-group-text bg-light border-0 text-muted"><i class="bi bi-search"></i></span>
                 <input type="text" id="tableSearch" class="form-control bg-light border-0 shadow-none" placeholder="Search questions..." onkeyup="filterQuestionsTable()">
             </div>
-            
-            <button class="btn btn-primary-custom btn-sm text-nowrap rounded-3 px-3 shadow-sm"
-                    onclick="Toast.openModal('/Admin/Questions/CreatePartial?topicId=@(selectedTopicId ?? Guid.Empty)&subTopicId=@(selectedSubTopicId ?? Guid.Empty)', 'modal-xl')">
+
+            <a class="btn btn-primary-custom btn-sm text-nowrap rounded-3 px-3 shadow-sm"
+               href="/Admin/Questions/Create@(selectedTopicId.HasValue && selectedTopicId != Guid.Empty ? "?topicId=" + selectedTopicId + (selectedSubTopicId.HasValue && selectedSubTopicId != Guid.Empty ? "&subTopicId=" + selectedSubTopicId : "") : "")">
                 <i class="bi bi-plus-lg me-1"></i> Add Question
-            </button>
+            </a>
         </div>
-    </div>  
+    </div>
     <!-- Questions Table -->
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" id="questionsTable">
@@ -48,14 +49,14 @@
                 {
                     @foreach (var item in Model)
                     {
+
                         
-                       
                         <tr>
                             <td class="ps-3">
                                 <div class="d-flex flex-column gap-1">
                                     <span class="fw-medium text-dark text-wrap fs-6" style="max-height: 4.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
-                                        @item.QuestionText
-                                    </span>
+                                        @RichTextExtensions.Plain(item.QuestionText)
+                                    </span> 
                                     <div class="d-flex align-items-center gap-2 small text-muted">
                                         <span class="badge bg-light text-secondary border fw-normal px-2 py-0.5">
                                             <i class="bi bi-list-check me-1"></i>@item.Options.Count Options
@@ -86,26 +87,26 @@
                                             _ => item.QuestionType.ToString()
                                         };
                                     }
-                                        <span class="badge bg-light text-dark border w-auto align-self-start">
-                                            @questionTypeName
-                                        </span>
+                                    <span class="badge bg-light text-dark border w-auto align-self-start">
+                                        @questionTypeName
+                                    </span>
 
-                                        @if (item.Difficulty == DifficultyLevel.Easy)
-                                        {
-                                            <span class="badge bg-success bg-opacity-10 text-success fw-medium w-auto align-self-start">Easy</span>
-                                        }
-                                        else if (item.Difficulty == DifficultyLevel.Medium)
-                                        {
-                                            <span class="badge bg-warning bg-opacity-10 text-warning fw-medium w-auto align-self-start">Medium</span>
-                                        }
-                                        else if (item.Difficulty == DifficultyLevel.Hard)
-                                        {
-                                            <span class="badge bg-danger bg-opacity-10 text-danger fw-medium w-auto align-self-start">Hard</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-secondary bg-opacity-10 text-secondary fw-medium w-auto align-self-start">@item.Difficulty</span>
-                                        }
+                                    @if (item.Difficulty == DifficultyLevel.Easy)
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success fw-medium w-auto align-self-start">Easy</span>
+                                    }
+                                    else if (item.Difficulty == DifficultyLevel.Medium)
+                                    {
+                                        <span class="badge bg-warning bg-opacity-10 text-warning fw-medium w-auto align-self-start">Medium</span>
+                                    }
+                                    else if (item.Difficulty == DifficultyLevel.Hard)
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger fw-medium w-auto align-self-start">Hard</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary fw-medium w-auto align-self-start">@item.Difficulty</span>
+                                    }
                                 </div>
                             </td>
 
@@ -141,10 +142,10 @@
 
                             <td class="text-end pe-3">
                                 <div class="d-inline-flex gap-1">
-                                    <button type="button" class="btn btn-sm btn-light text-primary shadow-none rounded-2"
-                                            title="Edit Question" onclick="Toast.openModal('/Admin/Questions/EditPartial/@item.QuestionId', 'modal-xl')">
+                                    <a class="btn btn-sm btn-light text-primary shadow-none rounded-2"
+                                       title="Edit Question" href="/Admin/Questions/Edit/@item.QuestionId">
                                         <i class="bi bi-pencil-square"></i>
-                                    </button>
+                                    </a>
 
                                     <button type="button" class="btn btn-sm btn-light text-danger shadow-none rounded-2"
                                             title="Delete Question" onclick="confirmQuestionDelete('@item.QuestionId')">

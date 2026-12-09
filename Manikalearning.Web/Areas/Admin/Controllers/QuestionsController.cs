@@ -10,7 +10,6 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace Manikalearning.Web.Areas.Admin.Controllers
 {
@@ -23,10 +22,12 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
         private readonly IMediator _mediator;
         private readonly IViewRenderService _viewRender;
         private readonly ITranslationService _translationService;
-        public QuestionsController(IMediator mediator, IWebHostEnvironment webHostEnvironment, IViewRenderService viewRender, ITranslationService translationService)
+        private readonly IQuestionAudioStorage _audio;
+        public QuestionsController(IMediator mediator, IWebHostEnvironment webHostEnvironment, IViewRenderService viewRender, ITranslationService translationService, IQuestionAudioStorage audio)
         {
+            _audio = audio;
             _webHostEnvironment = webHostEnvironment;
-            _mediator = mediator; 
+            _mediator = mediator;
             _viewRender = viewRender;
             _translationService = translationService;
         }
@@ -43,34 +44,26 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
 
             return View(questions);
         }
-
-        [HttpGet("CreatePartial")]
-        public async Task<IActionResult> CreatePartial(Guid? topicId = null, Guid? subTopicId = null)
+         
+        [HttpGet("Create")]
+        public async Task<IActionResult> Create(Guid? topicId = null, Guid? subTopicId = null)
         {
             var viewModel = new QuestionViewModel
             {
-                TopicId = topicId ?? Guid.Empty,
-                SubTopicId = subTopicId,
-                Options = new List<QuestionOptionViewModel>
-                {
-                    new() { OptionLabel = "A", DisplayOrder = 1 },
-                    new() { OptionLabel = "B", DisplayOrder = 2 },
-                    new() { OptionLabel = "C", DisplayOrder = 3 },
-                    new() { OptionLabel = "D", DisplayOrder = 4 }
-                }
+                TopicId = topicId == Guid.Empty ? null : topicId,
+                SubTopicId = subTopicId == Guid.Empty ? null : subTopicId
             };
 
             await PopulateDropdowns(viewModel);
-            string htmlContent = await _viewRender.RenderToStringAsync("_CreateUpdate", viewModel);
-            return Json(new { success = true, html = htmlContent });
+            return View("CreateUpdate", viewModel);
         }
-
-        [HttpGet("EditPartial/{id}")]
-        public async Task<IActionResult> EditPartial(Guid id)
+         
+        [HttpGet("Edit/{id:guid}")]
+        public async Task<IActionResult> Edit(Guid id)
         {
             var response = await _mediator.Send(new GetQuestionByIdQuery(id));
             if (!response.IsSuccess || response.Data == null)
-                return BadRequest(response.Message);
+                return NotFound();
 
             var q = response.Data;
             var viewModel = new QuestionViewModel
@@ -84,7 +77,8 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
                 PaperId = q.PaperId,
                 PassageId = q.PassageId,
                 QuestionType = q.QuestionType,
-                 
+                AudioUrl = q.AudioUrl,
+
                 QuestionText = q.QuestionText,
                 QuestionTextHindi = q.QuestionTextHindi,
                 Explanation = q.Explanation,
@@ -101,49 +95,100 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
                 SourceName = q.SourceName,
                 IsApproved = q.IsApproved,
                 IsActive = q.IsActive,
-                 
+
                 Options = q.Options.Select(o => new QuestionOptionViewModel
                 {
                     OptionId = o.OptionId,
                     OptionLabel = o.OptionLabel,
                     OptionText = o.OptionText,
-                    OptionTextHindi = o.OptionTextHindi,  
+                    OptionTextHindi = o.OptionTextHindi,
                     IsCorrect = o.IsCorrect,
                     DisplayOrder = o.DisplayOrder
                 }).ToList()
             };
 
             await PopulateDropdowns(viewModel);
-            string htmlContent = await _viewRender.RenderToStringAsync("_CreateUpdate", viewModel);
-            return Json(new { success = true, html = htmlContent });
+            return View("CreateUpdate", viewModel);
         }
 
         [HttpPost("Create")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(QuestionViewModel model)
+        public async Task<IActionResult> Create(QuestionViewModel model, CancellationToken ct)
         {
-            if (!ModelState.IsValid)
+            string? newAudio = null;
+
+            if (model.AudioFile is { Length: > 0 })
             {
-                await PopulateDropdowns(model);
-                return PartialView("_CreateUpdate", model);
+                if (!_audio.IsValid(model.AudioFile, out var err))
+                    ModelState.AddModelError(nameof(model.AudioFile), err);
             }
 
-            var response = await _mediator.Send(model.ToCreateCommand());
+            if (!ModelState.IsValid)
+                return ValidationFail();
+
+            if (model.AudioFile is { Length: > 0 })
+            {
+                newAudio = await _audio.SaveAsync(model.AudioFile, ct);
+                model.AudioUrl = newAudio;
+            }
+
+            var response = await _mediator.Send(model.ToCreateCommand(), ct);
+
+            if (!response.IsSuccess && newAudio != null)
+                _audio.Delete(newAudio);                     
+
             return Json(response);
         }
 
         [HttpPost("Edit")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(QuestionViewModel model)
+        [Route("Admin/Questions/Edit/{id:guid}")]
+        public async Task<IActionResult> Edit(QuestionViewModel model, CancellationToken ct)
         {
-            if (!ModelState.IsValid)
+            if (model.AudioFile is { Length: > 0 })
             {
-                await PopulateDropdowns(model);
-                return PartialView("_CreateUpdate", model);
+                if (!_audio.IsValid(model.AudioFile, out var err))
+                    ModelState.AddModelError(nameof(model.AudioFile), err);
             }
 
-            var response = await _mediator.Send(model.ToUpdateCommand());
+            if (!ModelState.IsValid)
+                return ValidationFail();
+             
+            var existing = await _mediator.Send(new GetQuestionByIdQuery(model.QuestionId), ct);
+            var oldAudio = existing.Data?.AudioUrl;
+            model.AudioUrl = oldAudio;
+
+            string? newAudio = null;
+            if (model.AudioFile is { Length: > 0 })
+            {
+                newAudio = await _audio.SaveAsync(model.AudioFile, ct);
+                model.AudioUrl = newAudio;
+            }
+            else if (model.RemoveAudio)
+            {
+                model.AudioUrl = null;
+            }
+
+            var response = await _mediator.Send(model.ToUpdateCommand(), ct);
+
+            if (response.IsSuccess)
+            {
+                if (oldAudio != model.AudioUrl) _audio.Delete(oldAudio);   
+            }
+            else if (newAudio != null)
+            {
+                _audio.Delete(newAudio);
+            }
+
             return Json(response);
+        }
+         
+        [HttpGet("GetAudio")]
+        public IActionResult GetAudio(string fileName)
+        {
+            var path = _audio.PhysicalPath(fileName);
+            if (path == null || !System.IO.File.Exists(path)) return NotFound();
+            return PhysicalFile(path, _audio.ContentType(path), enableRangeProcessing: true);
         }
 
         [HttpPost("Delete/{id}")]
@@ -154,13 +199,24 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
             return Json(response);
         }
 
+        private IActionResult ValidationFail()
+        {
+            var message = string.Join(" ", ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .Distinct());
+
+            return Json(new { isSuccess = false, message = string.IsNullOrWhiteSpace(message) ? "Please check the form." : message });
+        }
+
         private async Task PopulateDropdowns(QuestionViewModel model)
         {
             var subjects = await _mediator.Send(new GetSubjectsLookupQuery());
-            var sections = await _mediator.Send(new GetSectionsLookupQuery(Guid.Empty));
-            var topics = await _mediator.Send(new GetTopicsLookupQuery(Guid.Empty));
-            var subtopics = await _mediator.Send(new GetSubTopicsLookupQuery(Guid.Empty));
-            var passages = await _mediator.Send(new GetPassagesLookupQuery());
+            var sections = await _mediator.Send(new GetSectionsLookupQuery(model.SubjectId ?? Guid.Empty));
+            var topics = await _mediator.Send(new GetTopicsLookupQuery(model.SectionId ?? Guid.Empty));
+            var subtopics = await _mediator.Send(new GetSubTopicsLookupQuery(model.TopicId ?? Guid.Empty));
+            var passages = await _mediator.Send(new GetPassagesLookupQuery(model.TopicId ?? Guid.Empty));
 
             model.SubjectsList = subjects.Data?.Select(s => new SelectListItem(s.Name, s.Id.ToString())).ToList() ?? new();
             model.SectionsList = sections.Data?.Select(s => new SelectListItem(s.Name, s.Id.ToString())).ToList() ?? new();
@@ -180,7 +236,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
 
             return Json(sections);
         }
-         
+
         [HttpGet("GetTopics")]
         public async Task<IActionResult> GetTopics(Guid sectionId)
         {
@@ -192,7 +248,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
 
             return Json(topics);
         }
-         
+
         [HttpGet("GetSubTopics")]
         public async Task<IActionResult> GetSubTopics(Guid topicId)
         {
@@ -204,7 +260,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
 
             return Json(subTopics);
         }
-         
+
         [HttpGet("GetPassages")]
         public async Task<IActionResult> GetPassages(Guid topicId)
         {
@@ -216,7 +272,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
 
             return Json(passages);
         }
-         
+
         [HttpPost("AutoTranslate")]
         public async Task<IActionResult> AutoTranslate(string text, string targetLang = "hi")
         {
@@ -224,10 +280,10 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
                 return Json(new { translatedText = "" });
 
             try
-            { 
-                  string translated = await _translationService.TranslateAsync(text, targetLang);
+            {
+                string translated = await _translationService.TranslateAsync(text, targetLang);
 
-                string translatedText = translated;  
+                string translatedText = translated;
 
                 return Json(new { translatedText });
             }
@@ -236,6 +292,6 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
                 return Json(new { translatedText = "", error = ex.Message });
             }
         }
-         
+
     }
 }

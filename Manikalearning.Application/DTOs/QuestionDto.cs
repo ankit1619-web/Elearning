@@ -29,6 +29,7 @@ namespace Manikalearning.Application.DTOs
         public string? ExplanationHindi { get; set; }
         public string? ShortExplanation { get; set; }
         public string? ShortExplanationHindi { get; set; }
+        public string? AudioUrl { get; set; }
 
         public DifficultyLevel Difficulty { get; set; }
         public int QuestionOrder { get; set; }

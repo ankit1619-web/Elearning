@@ -1,4 +1,5 @@
-﻿@model Manikalearning.Application.DTOs.PyqQuestionVm
+﻿@using Manikalearning.Web.Helpers
+@model Manikalearning.Application.DTOs.PyqQuestionVm
 @{
     Layout = "_CbtLayout";
     ViewData["Title"] = "PYQ Practice";
@@ -54,10 +55,10 @@
             </div>
 
             <div class="q-id">(ID @qid)</div>
-            <div class="q-text">@q.QuestionText</div>
+            <div class="q-text">@Html.RichText(q.QuestionText)</div>
             @if (!string.IsNullOrWhiteSpace(q.QuestionTextHindi))
             {
-                <div class="q-hindi">@q.QuestionTextHindi</div>
+                <div class="q-hindi">@Html.RichText(q.QuestionTextHindi)</div>
             }
 
             <div class="opts" role="radiogroup" aria-label="Options">

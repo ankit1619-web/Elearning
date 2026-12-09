@@ -62,6 +62,9 @@ builder.Services.AddScoped<ISubscriptionChecker, SubscriptionChecker>();
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IViewRenderService, ViewRenderService>();
+builder.Services.AddSingleton<IQuestionAudioStorage>(_ =>
+    new QuestionAudioStorage(builder.Environment.ContentRootPath)); 
+
 builder.Services.AddSingleton<GoogleTranslator>();
 builder.Services.AddScoped<ITranslationService, TranslationService>();
 var uploadBasePath = Path.Combine(builder.Environment.ContentRootPath, "SecureUploads");

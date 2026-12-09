@@ -37,7 +37,7 @@ namespace Manikalearning.Domain.Entities
 
         public string? ShortExplanation { get; set; }
         public string? ShortExplanationHindi { get; set; }
-
+        public string? AudioUrl { get; set; }
         public decimal Marks { get; set; }
 
         public decimal NegativeMarks { get; set; }

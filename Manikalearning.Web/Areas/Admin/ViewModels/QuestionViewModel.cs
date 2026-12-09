@@ -2,6 +2,7 @@
 using Manikalearning.Application.Features.Commands.Assessments.Questions;
 using Manikalearning.Domain.Enums;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace Manikalearning.Web.Areas.Admin.ViewModels
@@ -9,28 +10,36 @@ namespace Manikalearning.Web.Areas.Admin.ViewModels
     public class QuestionViewModel
     {
         public Guid QuestionId { get; set; }
-         
+
         public Guid? SubjectId { get; set; }
-         
+
         public Guid? SectionId { get; set; }
-         
-        public Guid? TopicId { get; set; } 
+
+        public Guid? TopicId { get; set; }
         public Guid? SubTopicId { get; set; }
         public Guid? ExamId { get; set; }
         public Guid? PaperId { get; set; }
         public Guid? PassageId { get; set; }
 
         public QuestionType QuestionType { get; set; }
-        public DifficultyLevel Difficulty { get; set; } 
+        public DifficultyLevel Difficulty { get; set; }
 
         [Required(ErrorMessage = "Question text is required.")]
-        public string QuestionText { get; set; } = string.Empty; 
+        public string QuestionText { get; set; } = string.Empty;
         public string? QuestionTextHindi { get; set; }
         public string? Explanation { get; set; }
         public string? ExplanationHindi { get; set; }
-        public string? ShortExplanation { get; set; }  
+        public string? ShortExplanation { get; set; }
         public string? ShortExplanationHindi { get; set; }
-         
+
+        // Question audio
+        public string? AudioUrl { get; set; }              // saved file name (controller set karta hai)
+        public IFormFile? AudioFile { get; set; }          // naya upload
+        public bool RemoveAudio { get; set; }              // current audio hatao
+
+        // Radio button (single-correct) se aata hai
+        public int? CorrectOptionIndex { get; set; }
+
         [Range(0, 100)]
         public decimal Marks { get; set; } = 1.0m;
 
@@ -55,6 +64,27 @@ namespace Manikalearning.Web.Areas.Admin.ViewModels
         public List<SelectListItem> SubTopicsList { get; set; } = new List<SelectListItem>();
         public List<SelectListItem> PassagesList { get; set; } = new List<SelectListItem>();
 
+        // Radio (MCQ) me sirf CorrectOptionIndex post hota hai: usse IsCorrect set karke options map karo.
+        // (MSQ me checkbox se Options[i].IsCorrect khud aata hai, CorrectOptionIndex null rehta hai.)
+        private List<QuestionOptionDto> MapOptions()
+        {
+            if (CorrectOptionIndex.HasValue)
+            {
+                for (int i = 0; i < Options.Count; i++)
+                    Options[i].IsCorrect = i == CorrectOptionIndex.Value;
+            }
+
+            return Options.Select(o => new QuestionOptionDto
+            {
+                OptionId = o.OptionId,
+                OptionLabel = o.OptionLabel,
+                OptionText = o.OptionText,
+                OptionTextHindi = o.OptionTextHindi,
+                IsCorrect = o.IsCorrect,
+                DisplayOrder = o.DisplayOrder
+            }).ToList();
+        }
+
         public CreateQuestionCommand ToCreateCommand() => new()
         {
             SubjectId = SubjectId,
@@ -71,6 +101,7 @@ namespace Manikalearning.Web.Areas.Admin.ViewModels
             ExplanationHindi = ExplanationHindi,
             ShortExplanation = ShortExplanation,
             ShortExplanationHindi = ShortExplanationHindi,
+            AudioUrl = AudioUrl,
             Difficulty = Difficulty,
             Marks = Marks,
             NegativeMarks = NegativeMarks,
@@ -80,20 +111,13 @@ namespace Manikalearning.Web.Areas.Admin.ViewModels
             SourceName = SourceName,
             IsApproved = IsApproved,
             IsActive = IsActive,
-            Options = Options.Select(o => new QuestionOptionDto
-            {
-                OptionId = o.OptionId,
-                OptionLabel = o.OptionLabel,
-                OptionText = o.OptionText,
-                OptionTextHindi = o.OptionTextHindi,
-                IsCorrect = o.IsCorrect,
-                DisplayOrder = o.DisplayOrder
-            }).ToList() 
+            Options = MapOptions()
         };
 
         public UpdateQuestionCommand ToUpdateCommand() => new()
         {
             QuestionId = QuestionId,
+            CorrectOptionIndex = CorrectOptionIndex,
             SubjectId = SubjectId,
             SectionId = SectionId,
             TopicId = TopicId,
@@ -108,6 +132,7 @@ namespace Manikalearning.Web.Areas.Admin.ViewModels
             ExplanationHindi = ExplanationHindi,
             ShortExplanation = ShortExplanation,
             ShortExplanationHindi = ShortExplanationHindi,
+            AudioUrl = AudioUrl,
             Difficulty = Difficulty,
             Marks = Marks,
             NegativeMarks = NegativeMarks,
@@ -117,15 +142,7 @@ namespace Manikalearning.Web.Areas.Admin.ViewModels
             SourceName = SourceName,
             IsApproved = IsApproved,
             IsActive = IsActive,
-            Options = Options.Select(o => new QuestionOptionDto
-            {
-                OptionId = o.OptionId,
-                OptionLabel = o.OptionLabel,
-                OptionText = o.OptionText,
-                OptionTextHindi = o.OptionTextHindi,
-                IsCorrect = o.IsCorrect,
-                DisplayOrder = o.DisplayOrder
-            }).ToList()
+            Options = MapOptions()
         };
     }
     public class QuestionOptionViewModel

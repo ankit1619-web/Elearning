@@ -34,6 +34,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Questions
                 ExplanationHindi = request.ExplanationHindi,
                 ShortExplanation = request.ShortExplanation,
                 ShortExplanationHindi = request.ShortExplanationHindi,
+                AudioUrl = request.AudioUrl,
                 Difficulty = request.Difficulty,
                 Marks = request.Marks,
                 NegativeMarks = request.NegativeMarks,
@@ -55,6 +56,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Questions
                     QuestionId = question.QuestionId,
                     OptionLabel = opt.OptionLabel,
                     OptionText = opt.OptionText,
+                    OptionTextHindi = opt.OptionTextHindi,
                     IsCorrect = opt.IsCorrect,
                     DisplayOrder = order++
                 });
