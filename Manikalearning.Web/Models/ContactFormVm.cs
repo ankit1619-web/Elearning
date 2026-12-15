@@ -20,6 +20,11 @@ namespace Manikalearning.Web.Models
         [StringLength(2000, ErrorMessage = "Message cannot exceed 2000 characters.")]
         public string Message { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Please solve the captcha.")]
+        public string CaptchaAnswer { get; set; } = string.Empty;
+
+        public string CaptchaToken { get; set; } = string.Empty;
+
         public string? Website { get; set; }
         public long RenderedAtUnix { get; set; }
         public bool IsSubmitted { get; set; }

@@ -1,0 +1,47 @@
+﻿@inject Manikalearning.Web.Helpers.ICaptchaService CaptchaService
+@{
+    var purpose = (ViewData["CaptchaPurpose"] as string) ?? "contact";
+    var captcha = CaptchaService.Generate(purpose);
+    var tokenValue = (ViewData["CaptchaToken"] as string) ?? captcha.Token;
+    var answerValue = (ViewData["CaptchaAnswer"] as string) ?? string.Empty;
+}
+
+<div class="mb-2" id="captchaBlock">
+    <label for="CaptchaAnswer" class="form-label fw-semibold text-secondary small">
+        Captcha Verification <span class="text-danger">*</span>
+    </label>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <img id="captchaImg"
+             src="@captcha.ImageDataUri"
+             alt="Captcha Verification"
+             width="160"
+             height="44"
+             class="rounded-3 border flex-shrink-0" />
+
+        <button type="button"
+                id="btnRegenerateCaptcha"
+                class="btn btn-outline-secondary btn-sm rounded-3 py-2 px-2.5"
+                title="Regenrate"
+                aria-label="Regenerate captcha">
+            <i class="bi bi-arrow-clockwise"></i> Regenerate
+        </button>
+
+        <input type="hidden" id="CaptchaToken" name="CaptchaToken" value="@tokenValue" />
+
+        <input type="number"
+               id="CaptchaAnswer"
+               name="CaptchaAnswer"
+               value="@answerValue"
+               step="1"
+               inputmode="numeric"
+               autocomplete="off"
+               maxlength="10"
+               required
+               class="form-control rounded-3 p-2.5 flex-grow-1"
+               style="min-width: 140px;"
+               placeholder="Enter answer" />
+    </div>
+
+    <span class="text-danger small d-block mt-1" data-valmsg-for="CaptchaAnswer" data-valmsg-replace="true"></span>
+</div>

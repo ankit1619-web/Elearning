@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Manikalearning.Application.DTOs;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 
 namespace Manikalearning.Application.Features.Commands.Authentication
 {
@@ -11,9 +12,24 @@ namespace Manikalearning.Application.Features.Commands.Authentication
         public string Mobile { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public string ConfirmPassword { get; set; } = string.Empty;
-        public string RoleName { get; set; } = "Student";  
+        public string RoleName { get; set; } = "Student";
+        public string CaptchaToken { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Captcha answer is required.")]
+        public string CaptchaAnswer { get; set; } = string.Empty;
     }
-    public record LoginCommand(string Email, string Password, bool RememberMe, string? ReturnUrl = null) : IRequest<ResponseDto<bool>>;
+
+    public class LoginCommand : IRequest<ResponseDto<bool>>
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public bool RememberMe { get; set; }
+        public string? ReturnUrl { get; set; }
+        public string CaptchaToken { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Captcha answer is required.")]
+        public string CaptchaAnswer { get; set; } = string.Empty;
+    }
     public record LogoutCommand() : IRequest<ResponseDto<bool>>;
     public record ForgotPasswordCommand(string Email) : IRequest<ResponseDto<bool>>;
     public record ResetPasswordCommand(string Email, string Token, string NewPassword, string ConfirmPassword) : IRequest<ResponseDto<bool>>;

@@ -60,13 +60,13 @@
                     </div>
                 }
 
-                @if (!ViewData.ModelState.IsValid)
+                @* @if (!ViewData.ModelState.IsValid)
                 {
                     <div class="alert alert-danger rounded-3" role="alert">
                         <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Please fix the following:</div>
                         <div asp-validation-summary="All" class="small mb-0"></div>
                     </div>
-                }
+                } *@
 
                 <form asp-controller="Pages" asp-action="SubmitContact" method="post" class="row g-3" novalidate id="contactForm">
                     @Html.AntiForgeryToken()
@@ -100,6 +100,10 @@
                                   oninput="document.getElementById('msgCount').textContent = this.value.length"></textarea>
                         <span asp-validation-for="Message" class="text-danger small"></span>
                     </div>
+                    <div class="col-12">
+                        <partial name="_Captcha"
+                                 view-data='@new ViewDataDictionary(ViewData) { { "CaptchaPurpose", "contact" }, { "CaptchaToken", Model?.CaptchaToken }, { "CaptchaAnswer", Model?.CaptchaAnswer } }' />
+                    </div>
                     <div class="col-12 pt-2">
                         <button type="submit" id="btnSendContact" class="btn text-white px-4 py-2.5 rounded-pill fw-bold shadow-sm" style="background-color: var(--brand-indigo);">
                             <i class="bi bi-send-fill me-2"></i>Send Message
@@ -112,11 +116,34 @@
 </div>
 
 @section Scripts {
-    <script> 
-        document.getElementById('contactForm').addEventListener('submit', function() {
-            var b = document.getElementById('btnSendContact');
-            b.disabled = true;
-            b.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending...';
-        });
+    <script>
+        (function () {
+            const btnRegen = document.getElementById('btnRegenerateCaptcha');
+            const captchaImg = document.getElementById('captchaImg');
+            const captchaToken = document.getElementById('CaptchaToken');
+            const captchaAnswer = document.getElementById('CaptchaAnswer');
+            const renderedAt = document.getElementById('RenderedAtUnix');
+
+            if (btnRegen) {
+                btnRegen.addEventListener('click', async function () {
+                    btnRegen.disabled = true;
+                    try {
+                        const res = await fetch('/contact-us/captcha', {
+                            method: 'GET',
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            cache: 'no-store'
+                        });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        if (captchaImg && data.imageDataUri) captchaImg.src = data.imageDataUri;
+                        if (captchaToken && data.token) captchaToken.value = data.token;
+                        if (renderedAt && data.renderedAtUnix) renderedAt.value = data.renderedAtUnix;
+                        if (captchaAnswer) captchaAnswer.value = '';
+                    } finally {
+                        btnRegen.disabled = false;
+                    }
+                });
+            }
+        })();
     </script>
 }

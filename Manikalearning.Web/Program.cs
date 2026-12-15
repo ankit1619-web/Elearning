@@ -50,7 +50,8 @@ builder.Services.AddScoped(typeof(IRepository<>),typeof(Repository<>));
 var smtpSettings = builder.Configuration.GetSection("SmtpSettings").Get<SmtpSettings>() ?? new SmtpSettings();
 builder.Services.AddSingleton(smtpSettings); 
 builder.Services.AddTransient<IEmailService, EmailService>();
-
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<ICaptchaService,CaptchaService>();
 builder.Services.AddMediatR(cfg =>
 {
     cfg.RegisterServicesFromAssembly(
@@ -105,8 +106,7 @@ app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 
-app.UseRouting();
-//app.UseSession();
+app.UseRouting(); 
 app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();

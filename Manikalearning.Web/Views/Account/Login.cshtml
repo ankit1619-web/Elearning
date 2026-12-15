@@ -110,6 +110,9 @@
                         <label class="form-check-label text-dark small fw-medium" for="rememberMeSwitch">Keep me signed in</label>
                     </div>
  
+                    <partial name="_Captcha"
+                              view-data='@new ViewDataDictionary(ViewData) { { "CaptchaPurpose", "login" }, { "CaptchaToken", Model?.CaptchaToken }, { "CaptchaAnswer", Model?.CaptchaAnswer } }' />
+
                     <button type="submit" class="btn btn-brand w-100 py-3 rounded-3 fw-bold mb-3">
                         Sign In <i class="bi bi-arrow-right ms-1"></i>
                     </button>
@@ -126,7 +129,33 @@
 
     </div>
 </div>
-
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const btnRegen = document.getElementById('btnRegenerateCaptcha');
+            const captchaImg = document.getElementById('captchaImg');
+            const captchaToken = document.getElementById('CaptchaToken');
+            const captchaAnswer = document.getElementById('CaptchaAnswer');
+            if (!btnRegen) return;
+
+            btnRegen.addEventListener('click', async function () {
+                btnRegen.disabled = true;
+                try {
+                    const res = await fetch('/Account/RefreshCaptcha?purpose=login', {
+                        method: 'GET',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        cache: 'no-store'
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (captchaImg && data.imageDataUri) captchaImg.src = data.imageDataUri;
+                    if (captchaToken && data.token) captchaToken.value = data.token;
+                    if (captchaAnswer) captchaAnswer.value = '';
+                } finally {
+                    btnRegen.disabled = false;
+                }
+            });
+        })();
+    </script>
 }

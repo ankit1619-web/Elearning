@@ -11,12 +11,14 @@ namespace Manikalearning.Web.Controllers
     public class AccountController : Controller
     {
         private readonly IMediator _mediator;
+        private readonly ICaptchaService _captcha;
 
-        public AccountController(IMediator mediator)
+        public AccountController(IMediator mediator, ICaptchaService captchaService)
         {
             _mediator = mediator;
+            _captcha = captchaService;
         }
-         
+
         [HttpGet,]
         public IActionResult Register()
         { 
@@ -32,10 +34,16 @@ namespace Manikalearning.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterCommand command)
         {
+            if (!_captcha.Validate(command.CaptchaToken, command.CaptchaAnswer, "register"))
+            {
+                ModelState.AddModelError(nameof(command.CaptchaAnswer), "Invalid or expired captcha.");
+            }
+
             if (!ModelState.IsValid)
             {
+                command.CaptchaAnswer = string.Empty;
                 return View(command);
-            }
+            } 
              
             var response = await _mediator.Send(command);
 
@@ -59,6 +67,18 @@ namespace Manikalearning.Web.Controllers
 
             return View(command);
         }
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult RefreshCaptcha(string purpose = "login")
+        {
+            var safePurpose = purpose == "register" ? "register" : "login";
+            var generated = _captcha.Generate(safePurpose);
+            return Json(new
+            {
+                token = generated.Token,
+                imageDataUri = generated.ImageDataUri
+            });
+        }
 
         [HttpGet]
         [AllowAnonymous] 
@@ -78,6 +98,17 @@ namespace Manikalearning.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginCommand command)
         {
+            if (!_captcha.Validate(command.CaptchaToken, command.CaptchaAnswer, "login"))
+            {
+                ModelState.AddModelError(nameof(command.CaptchaAnswer), "Invalid or expired captcha.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                command.CaptchaAnswer = string.Empty;
+                ViewData["ReturnUrl"] = command.ReturnUrl;
+                return View(command);
+            }
             var response = await _mediator.Send(command);
 
             if (response.IsSuccess)
