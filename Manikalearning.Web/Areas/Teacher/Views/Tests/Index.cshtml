@@ -12,7 +12,7 @@
             Tests
             <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2.5 py-1">@Model.Count</span>
         </h5>
-        <p class="text-muted small mb-0">Test banayein, Question Bank se questions jodein, phir publish karein.</p>
+        <p class="text-muted small mb-0">Create a test, add questions from the Question Bank, then publish it.</p>
     </div>
     <button class="btn btn-primary-custom btn-sm text-nowrap rounded-3 px-3 shadow-sm"
             onclick="Toast.openModal('/Teacher/Tests/CreatePartial', 'modal-xl')">
@@ -24,8 +24,8 @@
 {
     <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted bg-white">
         <i class="bi bi-ui-checks fs-1 opacity-50 mb-2"></i>
-        <h6 class="fw-semibold mb-1">Abhi koi test nahi hai</h6>
-        <p class="small mb-0">"New Test" se shuru karein.</p>
+        <h6 class="fw-semibold mb-1">No tests yet</h6>
+        <p class="small mb-0">Get started with "New Test".</p>
     </div>
 }
 else
@@ -77,7 +77,7 @@ else
                                         @(t.IsPublished ? "Unpublish" : "Publish")
                                     </button>
                                     <button class="btn btn-sm btn-light text-danger" title="Delete"
-                                            onclick="TeacherAjax.confirmPost('Delete test?', 'Test hat jayega. Attempts ho chuke hon to delete nahi hoga.', '/Teacher/Tests/Delete/@t.TestId')">
+                                            onclick="TeacherAjax.confirmPost('Delete test?', 'The test will be removed. It cannot be deleted if attempts have already been made.', '/Teacher/Tests/Delete/@t.TestId')">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </div>
@@ -88,4 +88,4 @@ else
             </table>
         </div>
     </div>
-}
+} 

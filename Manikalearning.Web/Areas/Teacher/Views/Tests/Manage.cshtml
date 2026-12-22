@@ -55,15 +55,15 @@
 
 @if (Model.HasAttempts)
 {
-    <div class="alert alert-warning small py-2">Is test ke attempts ho chuke hain, isliye questions add/remove nahi ho sakte.</div>
+    <div class="alert alert-warning small py-2">This test already has attempts, so questions cannot be added or removed.</div>
 }
 
 @if (!Model.Questions.Any())
 {
     <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted bg-white">
         <i class="bi bi-list-check fs-1 opacity-50 mb-2"></i>
-        <h6 class="fw-semibold mb-1">Abhi koi question nahi hai</h6>
-        <p class="small mb-0">"Add Questions" se Question Bank se questions chunein.</p>
+        <h6 class="fw-semibold mb-1">No questions yet</h6>
+        <p class="small mb-0">Select questions from the Question Bank using "Add Questions".</p>
     </div>
 }
 else
@@ -115,4 +115,4 @@ else
             </table>
         </div>
     </div>
-}
+} 

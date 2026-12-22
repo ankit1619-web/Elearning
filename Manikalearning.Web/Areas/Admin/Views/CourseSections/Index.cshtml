@@ -179,7 +179,6 @@
             },
             success: function(response) {
                 Toast.hideLoader();
-
                 if (typeof response === 'object' && response.isSuccess) {
                     Toast.success(response.message || "Section deleted successfully.");
                     setTimeout(() => location.reload(), 800);

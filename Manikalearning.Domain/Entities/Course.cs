@@ -50,7 +50,7 @@ namespace Manikalearning.Domain.Entities
         [StringLength(250)]
         public string SectionName { get; set; }
 
-        public string Description { get; set; }
+        public string? Description { get; set; }
 
         [Required]
         public int DisplayOrder { get; set; }
@@ -78,12 +78,12 @@ namespace Manikalearning.Domain.Entities
         public string? Description { get; set; }
 
         [StringLength(1000)]
-        public string VideoUrl { get; set; }
+        public string? VideoUrl { get; set; }
 
         public int? VideoDurationSeconds { get; set; }
 
         [StringLength(1000)]
-        public string NotesUrl { get; set; }
+        public string? NotesUrl { get; set; }
 
         [Column("Notes")]
         public string? Notes { get; set; }

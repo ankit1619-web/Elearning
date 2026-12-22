@@ -440,7 +440,7 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
                 QuestionId = v.QuestionId,
                 QuestionOrder = ++max,
                 Marks = v.Marks,
-                NegativeMarks = test.NegativeMarking     // Test negative marking applies to each question
+                NegativeMarks = test.NegativeMarking     
             }).ToList();
             await _tq.AddRows(rows);
             await _tests.Recalc(_tq, test, ct);

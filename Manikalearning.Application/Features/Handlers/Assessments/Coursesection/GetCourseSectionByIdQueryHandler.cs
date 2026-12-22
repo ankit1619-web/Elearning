@@ -33,7 +33,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Coursesection
                         CourseSectionId = s.CourseSectionId,
                         CourseId = s.CourseId,
                         SectionName = s.SectionName,
-                        Description = s.Description,
+                        Description = s.Description ?? "",
                         DisplayOrder = s.DisplayOrder,
                         IsActive = s.IsActive 
                     })

@@ -39,7 +39,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
                 TempData["ErrorMessage"] = response.Message;
 
             ViewData["CourseId"] = courseId;
-            ViewData["CourseName"] = response.Data.FirstOrDefault()?.CourseName!;
+            ViewData["CourseName"] = response.Data?.FirstOrDefault()?.CourseName! ?? "";
             ViewData["SearchTerm"] = search;
             return View(sections ?? new());
         }
@@ -103,19 +103,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
         public async Task<IActionResult> Delete(Guid id, Guid courseId)
         {
             var response = await _mediator.Send(new DeleteCourseSectionCommand(id));
-
-            if (response.IsSuccess)
-            {
-                TempData["SuccessMessage"] = response.Message;
-            }
-            else
-            {
-                TempData["ErrorMessage"] = response.Errors?.Count > 0
-                    ? string.Join(" | ", response.Errors)
-                    : response.Message;
-            }
-
-            return RedirectToAction(nameof(Index), new { courseId });
+            return Json(response);
         }
     }
 }
