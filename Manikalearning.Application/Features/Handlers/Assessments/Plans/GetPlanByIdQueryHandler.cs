@@ -44,7 +44,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Plans
                     PlanName = plan.PlanName,
                     Price = plan.Price,
                     DurationDays = plan.DurationDays,
-                    Description = plan.Description,
+                    Description = plan.Description ?? "",
                     IsActive = plan.IsActive,
                     TotalCoursesMapped = plan.PlanCourses?.Count ?? 0,
                     Features = featureCodes

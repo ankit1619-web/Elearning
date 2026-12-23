@@ -41,13 +41,18 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Plans
                     PlanName = request.PlanName,
                     Price = request.Price,
                     DurationDays = request.DurationDays,
-                    Description = request.Description,
+                    Description = request.Description ?? "" ,
                     IsActive = request.IsActive
-                }; 
-                await _planRepo.AddAsync(plan);
-
+                };
                 foreach (var code in PlanFeatureHelper.Clean(request.Features))
-                    await _featureRepo.AddAsync(new PlanFeature { PlanId = plan.PlanId, FeatureCode = code });
+                {
+                    plan.Features.Add(new PlanFeature
+                    {
+                        PlanId = plan.PlanId,
+                        FeatureCode = code
+                    });
+                }
+                await _planRepo.AddAsync(plan); 
 
                 await _planRepo.SaveChangesAsync();
 

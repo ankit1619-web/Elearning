@@ -37,9 +37,9 @@
                 <input type="text" id="tableSearch" class="form-control bg-light border-0 shadow-none" placeholder="Search lectures..." onkeyup="filterTable()">
             </div>
 
-            <button class="btn btn-primary-custom btn-sm text-nowrap rounded-3 px-3 shadow-sm" onclick="Toast.openModal('/Admin/CourseLectures/CreatePartial/@sectionId', 'modal-lg')">
+            <a href="/Admin/CourseLectures/Create/@sectionId" class="btn btn-primary-custom btn-sm text-nowrap rounded-3 px-3 shadow-sm">
                 <i class="bi bi-plus-lg me-1"></i> Add Lecture
-            </button>
+            </a>
         </div>
     </div>
 
@@ -118,12 +118,11 @@
                             </td>
                             <td class="text-end pe-3">
                                 <div class="d-inline-flex gap-1">
-                                    <button type="button"
-                                            class="btn btn-sm btn-light text-primary shadow-none rounded-2"
-                                            title="Edit Lecture"
-                                            onclick="Toast.openModal('/Admin/CourseLectures/EditPartial/@item.LectureId', 'modal-lg')">
+                                    <a href="/Admin/CourseLectures/Edit/@item.LectureId"
+                                       class="btn btn-sm btn-light text-primary shadow-none rounded-2"
+                                       title="Edit Lecture">
                                         <i class="bi bi-pencil-square"></i>
-                                    </button>
+                                    </a>
 
                                     <button type="button"
                                             class="btn btn-sm btn-light text-danger shadow-none rounded-2"
@@ -186,7 +185,7 @@
         deleteModalInstance.show();
     }
 
-    document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+    document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
         if (!selectedDeleteId) return;
 
         deleteModalInstance.hide();
@@ -200,7 +199,7 @@
             data: {
                 __RequestVerificationToken: token
             },
-            success: function(response) {
+            success: function (response) {
                 Toast.hideLoader();
 
                 if (typeof response === 'object' && response.isSuccess) {
@@ -211,7 +210,7 @@
                     Toast.error(errorMsg);
                 }
             },
-            error: function() {
+            error: function () {
                 Toast.hideLoader();
                 Toast.error("An error occurred while deleting the lecture.");
             }

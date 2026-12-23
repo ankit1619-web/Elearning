@@ -1,0 +1,380 @@
+﻿@model Manikalearning.Web.Areas.Admin.ViewModels.CourseLectureViewModel
+
+@{
+    string title = Model.IsEdit ? "Edit Lecture" : "Add New Lecture";
+    string actionName = Model.IsEdit ? "Edit" : "Create";
+     ViewData["Title"] = title;
+    ViewData["HeaderTitle"] = title;
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+} 
+@{
+    var postUrl = Model.IsEdit
+        ? Url.Action("Edit", "CourseLectures", new { area = "Admin" }) ?? "/Admin/CourseLectures/Edit"
+        : Url.Action("Create", "CourseLectures", new { area = "Admin" }) ?? "/Admin/CourseLectures/Create";
+}
+
+<style>
+    .nav-pills-custom .nav-link {
+        color: #6c757d;
+        border-radius: 8px;
+        padding: 8px 20px;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+        .nav-pills-custom .nav-link.active {
+            background-color: #0d6efd;
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.25);
+        }
+
+    .note-editor.note-frame {
+        border-radius: 10px !important;
+        border: 1px solid #dee2e6 !important;
+        overflow: hidden;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    }
+
+    .note-toolbar {
+        background: #f8f9fa !important;
+        border-bottom: 1px solid #e9ecef !important;
+    }
+</style>
+
+<div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 px-4 py-3 border-bottom bg-light">
+        <div class="d-flex align-items-center gap-2">
+            <a href="/Admin/CourseLectures/@Model.CourseSectionId" class="btn btn-sm btn-light border shadow-none rounded-2" title="Back to Lectures">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h5 class="fw-bold text-dark mb-0">@title</h5>
+        </div>
+
+        <ul class="nav nav-pills nav-pills-custom gap-2" id="lecturePageTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-details-btn" data-bs-toggle="pill" data-bs-target="#tab-details-pane" type="button" role="tab" aria-controls="tab-details-pane" aria-selected="true">
+                    <i class="bi bi-info-circle me-1"></i> Lecture Details
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-editor-btn" data-bs-toggle="pill" data-bs-target="#tab-editor-pane" type="button" role="tab" aria-controls="tab-editor-pane" aria-selected="false">
+                    <i class="bi bi-journal-richtext me-1"></i> Lecture Notes (Editor)
+                </button>
+            </li>
+        </ul>
+    </div>
+   
+<form id="courseLectureForm" action="@postUrl" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="CourseSectionId" />
+
+        @if (Model.IsEdit)
+        {
+            <input type="hidden" asp-for="LectureId" />
+        }
+
+        <div class="p-4 bg-light-subtle">
+            <div class="tab-content" id="lecturePageTabsContent">
+                <div class="tab-pane fade show active" id="tab-details-pane" role="tabpanel" aria-labelledby="tab-details-btn">
+                    <div class="mb-3">
+                        <label asp-for="TopicId" class="form-label text-muted small fw-semibold">Related Topic</label>
+                        <select asp-for="TopicId" asp-items="Model.Topics" class="form-select rounded-3 shadow-none">
+                            <option value="">-- Select Topic --</option>
+                        </select>
+                        <span asp-validation-for="TopicId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label text-muted small fw-semibold"></label>
+                        <input asp-for="Title" class="form-control rounded-3 shadow-none" placeholder="e.g. 1.1 Overview of C# Syntax" required />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-semibold">Video Source (URL or Upload File)</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-link-45deg"></i></span>
+                            <input asp-for="VideoUrl" id="txtVideoUrl" class="form-control shadow-none border-start-0" placeholder="e.g. YouTube / Vimeo / Direct Video Link" />
+                            <button type="button" id="btnVideoPreview" class="btn btn-outline-primary border-start-0 @(string.IsNullOrWhiteSpace(Model.VideoUrl) ? "d-none" : "")" onclick="previewSecureMedia('videos')">
+                                <i class="bi bi-eye-fill me-1"></i> Preview Video
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center my-1 text-muted small">
+                            <hr class="flex-grow-1 my-0"><span class="px-2">OR Upload MP4</span><hr class="flex-grow-1 my-0">
+                        </div>
+                        <input asp-for="VideoFile" type="file" class="form-control rounded-3 shadow-none" accept="video/mp4,video/mkv,video/webm" />
+                        <span asp-validation-for="VideoUrl" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-semibold">PDF Attachment (URL or Upload File)</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-file-earmark-pdf"></i></span>
+                            <input asp-for="PdfUrl" id="txtPdfUrl" class="form-control shadow-none border-start-0" placeholder="e.g. External PDF Link" />
+                            <button type="button" id="btnPdfPreview" class="btn btn-outline-danger border-start-0 @(string.IsNullOrWhiteSpace(Model.PdfUrl) ? "d-none" : "")" onclick="previewSecureMedia('pdfs')">
+                                <i class="bi bi-file-earmark-pdf-fill me-1"></i> Preview PDF
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center my-1 text-muted small">
+                            <hr class="flex-grow-1 my-0"><span class="px-2">OR Upload PDF</span><hr class="flex-grow-1 my-0">
+                        </div>
+                        <input asp-for="PdfFile" type="file" class="form-control rounded-3 shadow-none" accept="application/pdf" />
+                        <span asp-validation-for="PdfUrl" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-6">
+                            <label asp-for="DurationInMinutes" class="form-label text-muted small fw-semibold"></label>
+                            <input asp-for="DurationInMinutes" type="number" class="form-control rounded-3 shadow-none" min="0" />
+                            <span asp-validation-for="DurationInMinutes" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="DisplayOrder" class="form-label text-muted small fw-semibold"></label>
+                            <input asp-for="DisplayOrder" type="number" class="form-control rounded-3 shadow-none" min="0" required />
+                            <span asp-validation-for="DisplayOrder" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input shadow-none" type="checkbox" asp-for="IsPreview" id="IsPreviewSwitch" />
+                                <label class="form-check-label fw-medium text-dark small" for="IsPreviewSwitch">Free Preview</label>
+                            </div>
+                        </div>
+
+                        @if (Model.IsEdit)
+                        {
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input shadow-none" type="checkbox" asp-for="IsActive" id="IsActiveSwitch" />
+                                    <label class="form-check-label fw-medium text-dark small" for="IsActiveSwitch">Publish Status</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="tab-editor-pane" role="tabpanel" aria-labelledby="tab-editor-btn">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted small fw-semibold">Lecture Notes / Study Material</span>
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0 rounded-2" onclick="clearLectureNotesEditor()">
+                            <i class="bi bi-eraser-fill me-1"></i> Clear Editor
+                        </button>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <textarea asp-for="Notes" id="txtLectureNotes" class="form-control rich-editor-lecture"></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-light border-top px-4 py-3 d-flex justify-content-end gap-2">
+            <a href="/Admin/CourseLectures/@Model.CourseSectionId" class="btn btn-outline-secondary rounded-2 px-4 fw-medium">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+            <button type="submit" class="btn btn-primary rounded-2 px-4 shadow-sm fw-semibold">
+                <i class="bi bi-check-lg me-1"></i> Save Lecture
+            </button>
+        </div>
+    </form>
+</div>
+
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
+ <script>
+    (function () {
+        'use strict';
+
+        const form = document.getElementById('courseLectureForm');
+
+        function initEditors() {
+            jQuery('.rich-editor-lecture').each(function () {
+                if (jQuery(this).data('summernote')) return;
+                jQuery(this).summernote({
+                    height: 320,
+                    placeholder: 'Add detailed reading notes, theory, code snippets or images here...',
+                    toolbar: [
+                        ['style', ['style']],
+                        ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
+                        ['fontname', ['fontname']],
+                        ['fontsize', ['fontsize']],
+                        ['color', ['color']],
+                        ['para', ['ul', 'ol', 'paragraph']],
+                        ['table', ['table']],
+                        ['insert', ['link', 'picture', 'video']]
+                    ],
+                    callbacks: {
+                        onImageUpload: function (files) {
+                            const $ed = jQuery(this);
+                            for (let i = 0; i < files.length; i++) {
+                                const reader = new FileReader();
+                                reader.onload = e => $ed.summernote('insertImage', e.target.result);
+                                reader.readAsDataURL(files[i]);
+                            }
+                        }
+                    }
+                });
+            });
+        }
+
+        function syncEditors() {
+            if (!window.jQuery) return;
+            jQuery('.rich-editor-lecture').each(function () {
+                if (jQuery(this).data('summernote')) {
+                    jQuery(this).val(jQuery(this).summernote('code'));
+                }
+            });
+        }
+
+        window.clearLectureNotesEditor = function () {
+            if (window.jQuery && jQuery('#txtLectureNotes').data('summernote')) {
+                jQuery('#txtLectureNotes').summernote('code', '');
+            }
+        };
+
+        function loadSummernote(attempt) {
+            attempt = attempt || 0;
+            if (!window.jQuery) {
+                if (attempt < 50) setTimeout(() => loadSummernote(attempt + 1), 100);
+                else console.error('jQuery not loaded.');
+                return;
+            }
+            if (jQuery.fn.summernote) {
+                initEditors();
+                return;
+            }
+
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css';
+            document.head.appendChild(css);
+
+            const js = document.createElement('script');
+            js.src = 'https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js';
+            js.onload = initEditors;
+            js.onerror = () => console.error('Summernote library not loaded.');
+            document.head.appendChild(js);
+        }
+
+        window.addEventListener('load', () => loadSummernote(0));
+
+        const editorTabBtn = document.getElementById('tab-editor-btn');
+        if (editorTabBtn) {
+            editorTabBtn.addEventListener('shown.bs.tab', function () {
+                if (window.jQuery && jQuery('.rich-editor-lecture').data('summernote')) {
+                    jQuery('.rich-editor-lecture').summernote('refresh');
+                }
+            });
+        }
+
+        window.previewSecureMedia = async function (mediaType) {
+            const inputEl = document.getElementById(mediaType === 'pdfs' ? 'txtPdfUrl' : 'txtVideoUrl');
+            const rawPath = inputEl ? inputEl.value.trim() : '';
+            if (!rawPath) return;
+
+            const isExternalUrl = rawPath.startsWith('http://') || rawPath.startsWith('https://');
+            if (isExternalUrl) {
+                window.open(rawPath, '_blank');
+                return;
+            }
+
+            const targetUrl = `/Admin/CourseLectures/GetMedia?fileName=${encodeURIComponent(rawPath)}&mediaType=${mediaType}`;
+            try {
+                const response = await fetch(targetUrl, {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!response.ok) {
+                    alert('Unable to load the file.');
+                    return;
+                }
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                window.open(blobUrl, '_blank');
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            } catch (error) {
+                console.error('Error in preview:', error);
+            }
+        };
+
+        function togglePreviewBtn(inputId, btnId) {
+            const input = document.getElementById(inputId);
+            const btn = document.getElementById(btnId);
+            if (!input || !btn) return;
+            const update = () => btn.classList.toggle('d-none', input.value.trim().length === 0);
+            input.addEventListener('input', update);
+            input.addEventListener('change', update);
+            input.addEventListener('blur', update);
+        }
+
+        togglePreviewBtn('txtPdfUrl', 'btnPdfPreview');
+        togglePreviewBtn('txtVideoUrl', 'btnVideoPreview');
+
+        function showError(msg) {
+            if (typeof Toast !== 'undefined' && Toast.error) Toast.error(msg);
+            else alert(msg);
+        }
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            syncEditors();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+            if (typeof Toast !== 'undefined' && Toast.showLoader) Toast.showLoader();
+
+            try {
+
+               const tokenInput = form.querySelector('input[name="__RequestVerificationToken"]');
+               const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+               if (tokenInput) headers['RequestVerificationToken'] = tokenInput.value;
+               const postUrl = '@postUrl';
+               const targetUrl = postUrl || form.getAttribute('action');
+               const res = await fetch(targetUrl, {
+                   method: 'POST',
+                   body: new FormData(form),
+                   headers
+               });
+
+                const contentType = res.headers.get('content-type') || '';
+                if (contentType.includes('application/json')) {
+                    const data = await res.json();
+                    if (data && data.isSuccess) {
+                        if (typeof Toast !== 'undefined' && Toast.success) {
+                            Toast.success(data.message || 'Lecture saved successfully.');
+                        }
+                        setTimeout(() => {
+                            window.location.href = '/Admin/CourseLectures/@Model.CourseSectionId';
+                        }, 600);
+                    } else {
+                        showError((data && data.message) ? data.message : 'Unable to save lecture.');
+                        if (submitBtn) submitBtn.disabled = false;
+                    }
+                } else { 
+                    let hint = '';
+                    if (res.status === 413 || res.status === 404 || res.status === 502) hint = ' The file may be too large (server upload limit).';
+                    else if (res.status === 400) hint = ' Please refresh the page and try again (the security token may have expired).';
+                    else if (res.status === 401 || res.status === 403) hint = ' Your login session may have expired.';
+                    showError('Save failed (HTTP ' + res.status + ').' + hint);
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                showError('An error occurred while saving the lecture.');
+                if (submitBtn) submitBtn.disabled = false;
+            } finally {
+                if (typeof Toast !== 'undefined' && Toast.hideLoader) Toast.hideLoader();
+            }
+        });
+    })();
+</script>

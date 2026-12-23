@@ -41,7 +41,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.Plans
                     PlanName = p.PlanName,
                     Price = p.Price,
                     DurationDays = p.DurationDays,
-                    Description = p.Description,
+                    Description = p.Description ?? "",
                     IsActive = p.IsActive,
                     TotalCoursesMapped = p.PlanCourses.Count
                 }).ToListAsync(cancellationToken);

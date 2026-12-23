@@ -16,7 +16,9 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
     [Route("Admin/[controller]")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class CourseLecturesController : Controller
-    {
+    { 
+        private const long MaxUploadBytes = 1024L * 1024 * 1024;
+
         private readonly IFileStorageService _fileService;
         private readonly IMediator _mediator;
 
@@ -44,8 +46,8 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
             return View(lectures ?? new());
         }
 
-        [HttpGet("CreatePartial/{sectionId:guid}")]
-        public async Task<IActionResult> CreatePartial(Guid sectionId)
+        [HttpGet("Create/{sectionId:guid}")]
+        public async Task<IActionResult> Create(Guid sectionId)
         {
             var topicsLookup = await _mediator.Send(new GetTopicsLookupQuery(Guid.Empty));
             var topics = topicsLookup.IsSuccess ? topicsLookup.Data : new List<LookupDto>();
@@ -61,11 +63,11 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
                     Text = t.Name
                 }).ToList()
             };
-            return PartialView("_CreateUpdateLecture", viewModel);
+            return View("CreateUpdateLecture", viewModel);
         }
 
-        [HttpGet("EditPartial/{id:guid}")]
-        public async Task<IActionResult> EditPartial(Guid id)
+        [HttpGet("Edit/{id:guid}")]
+        public async Task<IActionResult> Edit(Guid id)
         {
             var response = await _mediator.Send(new GetCourseLectureByIdQuery(id));
             if (!response.IsSuccess || response.Data == null)
@@ -94,61 +96,91 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
                 }).ToList()
             };
 
-            return PartialView("_CreateUpdateLecture", viewModel);
+            return View("CreateUpdateLecture", viewModel);
         }
 
         [HttpPost("Create")]
         [ValidateAntiForgeryToken]
+        [RequestSizeLimit(MaxUploadBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadBytes)]
         public async Task<IActionResult> Create(CourseLectureViewModel model)
-        {
+        { 
             if (!ModelState.IsValid)
-                return PartialView("_CreateUpdateLecture", model);
-            if (model.PdfFile != null && model.PdfFile.Length > 0)
+                return ValidationFail();
+
+            try
             {
-                string savedPdfFileName = await _fileService.SaveFileAsync(model.PdfFile, "Pdfs");
-                model.PdfUrl = $"/Admin/CourseLectures/GetMedia/{savedPdfFileName}/Pdfs";
+                if (model.PdfFile != null && model.PdfFile.Length > 0)
+                {
+                    string savedPdfFileName = await _fileService.SaveFileAsync(model.PdfFile, "Pdfs");
+                    model.PdfUrl = $"/Admin/CourseLectures/GetMedia/{savedPdfFileName}/Pdfs";
+                }
+
+                if (model.VideoFile != null && model.VideoFile.Length > 0)
+                {
+                    string savedVideoFileName = await _fileService.SaveFileAsync(model.VideoFile, "Videos");
+                    model.VideoUrl = $"/Admin/CourseLectures/GetMedia/{savedVideoFileName}/Videos";
+                }
+
+                var response = await _mediator.Send(model.ToCreateCommand());
+                return Json(response);
             }
-             
-            if (model.VideoFile != null && model.VideoFile.Length > 0)
+            catch (Exception ex)
             {
-                string savedVideoFileName = await _fileService.SaveFileAsync(model.VideoFile, "Videos");
-                model.VideoUrl = $"/Admin/CourseLectures/GetMedia/{savedVideoFileName}/Videos";
+                return Json(ResponseDto<bool>.Failure($"Could not save the lecture: {ex.Message}"));
             }
-            var response = await _mediator.Send(model.ToCreateCommand());
-            return Json(response);
         }
 
         [HttpPost("Edit")]
         [ValidateAntiForgeryToken]
+        [RequestSizeLimit(MaxUploadBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadBytes)]
         public async Task<IActionResult> Edit(CourseLectureViewModel model)
         {
             if (!ModelState.IsValid)
-                return PartialView("_CreateUpdateLecture", model);
-            if (model.PdfFile != null && model.PdfFile.Length > 0)
+                return ValidationFail();
+
+            try
             {
-                string savedPdfFileName = await _fileService.SaveFileAsync(model.PdfFile, "Pdfs");
-                model.PdfUrl = $"/{savedPdfFileName}/Pdfs";
+                if (model.PdfFile != null && model.PdfFile.Length > 0)
+                {
+                    string savedPdfFileName = await _fileService.SaveFileAsync(model.PdfFile, "Pdfs");
+                    model.PdfUrl = $"/{savedPdfFileName}/Pdfs";
+                }
+
+                if (model.VideoFile != null && model.VideoFile.Length > 0)
+                {
+                    string savedVideoFileName = await _fileService.SaveFileAsync(model.VideoFile, "Videos");
+                    model.VideoUrl = $"/{savedVideoFileName}/Videos";
+                }
+
+                var response = await _mediator.Send(model.ToUpdateCommand());
+                return Json(response);
             }
-            else if (!string.IsNullOrEmpty(model.PdfUrl))
+            catch (Exception ex)
             {
-                model.PdfUrl = model.PdfUrl;
+                return Json(ResponseDto<bool>.Failure($"Could not save the lecture: {ex.Message}"));
             }
-             
-            if (model.VideoFile != null && model.VideoFile.Length > 0)
+        }
+         
+        private IActionResult ValidationFail()
+        {
+            var errors = ModelState
+                .Where(kv => kv.Value != null && kv.Value.Errors.Count > 0)
+                .SelectMany(kv => kv.Value!.Errors.Select(e =>
+                    string.IsNullOrWhiteSpace(e.ErrorMessage) ? $"{kv.Key}: invalid value" : e.ErrorMessage))
+                .Distinct()
+                .ToList();
+
+            return Json(new
             {
-                string savedVideoFileName = await _fileService.SaveFileAsync(model.VideoFile, "Videos");
-                model.VideoUrl = $"/{savedVideoFileName}/Videos";
-            }
-            else if (!string.IsNullOrEmpty(model.VideoUrl))
-            {
-                model.VideoUrl = model.VideoUrl;
-            }
-            var response = await _mediator.Send(model.ToUpdateCommand());
-            return Json(response);
+                isSuccess = false,
+                message = errors.Count > 0 ? string.Join(" ", errors) : "Please check the form."
+            });
         }
 
         [HttpPost("UploadMedia")]
-        public async Task<IActionResult> UploadMedia(IFormFile file, string mediaType) 
+        public async Task<IActionResult> UploadMedia(IFormFile file, string mediaType)
         {
             try
             {
@@ -162,7 +194,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
         }
 
         [HttpGet("GetMedia")]
-        [Authorize]  
+        [Authorize]
         public IActionResult GetMedia([FromQuery] string fileName, [FromQuery] string mediaType = "pdfs")
         {
             if (string.IsNullOrEmpty(fileName)) return BadRequest("File name is required.");
@@ -177,7 +209,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
             var contentType = mediaType.Equals("pdfs", StringComparison.OrdinalIgnoreCase)
                 ? "application/pdf"
                 : "video/mp4";
-             
+
             Response.Headers.Append("Content-Disposition", $"inline; filename=\"{fileName}\"");
 
             return PhysicalFile(filePath, contentType, enableRangeProcessing: true);
