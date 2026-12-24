@@ -8,6 +8,7 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
     internal class Teacherquestions
     {
     }
+
     public class TeacherQuestionListItem
     {
         public Guid QuestionId { get; set; }
@@ -37,7 +38,10 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
         public string QuestionText { get; set; } = "";
         public string? QuestionTextHindi { get; set; }
         public string? ShortExplanation { get; set; }
+        public string? ShortExplanationHindi { get; set; }
         public string? Explanation { get; set; }
+        public string? ExplanationHindi { get; set; }
+        public string? AudioUrl { get; set; }
         public decimal Marks { get; set; } = 1;
         public decimal NegativeMarks { get; set; }
         public DifficultyLevel Difficulty { get; set; } = DifficultyLevel.Easy;
@@ -74,10 +78,9 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
             var name = Enum.ToObject(typeof(T), value).ToString() ?? "";
             return name.Length > 0 && !char.IsDigit(name[0]) && name[0] != '-';
         }
-
     }
 
-    // LIST 
+    // LIST
     public record GetTeacherQuestionsQuery(Guid TeacherId, string? Search = null, Guid? TopicId = null,
         int Page = 1, int PageSize = 10) : IRequest<PagedResult<TeacherQuestionListItem>>;
 
@@ -151,7 +154,7 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
         }
     }
 
-    // FORM (load for edit) 
+    // FORM (load for edit)
     public record GetTeacherQuestionFormQuery(Guid TeacherId, Guid QuestionId) : IRequest<TeacherQuestionForm?>;
 
     public class GetTeacherQuestionFormQueryHandler : IRequestHandler<GetTeacherQuestionFormQuery, TeacherQuestionForm?>
@@ -182,7 +185,10 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
                 QuestionText = q.QuestionText,
                 QuestionTextHindi = q.QuestionTextHindi,
                 ShortExplanation = q.ShortExplanation,
+                ShortExplanationHindi = q.ShortExplanationHindi,
                 Explanation = q.Explanation,
+                ExplanationHindi = q.ExplanationHindi,
+                AudioUrl = q.AudioUrl,
                 Marks = q.Marks,
                 NegativeMarks = q.NegativeMarks,
                 Difficulty = q.Difficulty,
@@ -219,7 +225,7 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
         }
     }
 
-    // SAVE (create + update) 
+    // SAVE (create + update)
     public record SaveTeacherQuestionCommand(Guid TeacherId, TeacherQuestionForm Form) : IRequest<TeacherActionResult>;
 
     public class SaveTeacherQuestionCommandHandler : IRequestHandler<SaveTeacherQuestionCommand, TeacherActionResult>
@@ -245,10 +251,6 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
             if (!QuestionTypeInfo.IsValidEnum<DifficultyLevel>(f.Difficulty)) return TeacherActionResult.Fail("Invalid difficulty level.");
 
             if (string.IsNullOrWhiteSpace(f.QuestionText)) return TeacherActionResult.Fail("Question text is required.");
-            if (f.QuestionText.Length > 4000) return TeacherActionResult.Fail("Please keep the question text under 4000 characters.");
-            if (f.QuestionTextHindi?.Length > 4000) return TeacherActionResult.Fail("Please keep the Hindi question text under 4000 characters.");
-            if (f.Explanation?.Length > 4000) return TeacherActionResult.Fail("Please keep the solution under 4000 characters.");
-            if (f.ShortExplanation?.Length > 500) return TeacherActionResult.Fail("Please keep the short hint under 500 characters.");
             if (f.Marks <= 0 || f.Marks > 100) return TeacherActionResult.Fail("Marks must be greater than 0 and up to 100.");
             if (f.NegativeMarks < 0 || f.NegativeMarks > f.Marks) return TeacherActionResult.Fail("Negative marks must be between 0 and the total marks.");
             if (f.TopicId == null || f.TopicId == Guid.Empty) return TeacherActionResult.Fail("Selecting a topic is required.");
@@ -260,7 +262,6 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
             }
             if (f.SourceName?.Length > 200) return TeacherActionResult.Fail("Please keep the source under 200 characters.");
 
-            // Options: remove empty options; numerical questions do not use options
             var cleaned = new List<(QuestionOptionForm O, bool Correct)>();
             if (!isNum)
             {
@@ -304,7 +305,6 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
             TQuestion q;
             if (isNew)
             {
-                // IsApproved defaults to false; an admin will review and approve it
                 q = new TQuestion { QuestionId = Guid.NewGuid(), CreatedBy = r.TeacherId, CreatedAt = DateTime.UtcNow };
             }
             else
@@ -318,7 +318,10 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
             q.QuestionText = f.QuestionText.Trim();
             q.QuestionTextHindi = string.IsNullOrWhiteSpace(f.QuestionTextHindi) ? null : f.QuestionTextHindi.Trim();
             q.ShortExplanation = string.IsNullOrWhiteSpace(f.ShortExplanation) ? null : f.ShortExplanation.Trim();
+            q.ShortExplanationHindi = string.IsNullOrWhiteSpace(f.ShortExplanationHindi) ? null : f.ShortExplanationHindi.Trim();
             q.Explanation = string.IsNullOrWhiteSpace(f.Explanation) ? null : f.Explanation.Trim();
+            q.ExplanationHindi = string.IsNullOrWhiteSpace(f.ExplanationHindi) ? null : f.ExplanationHindi.Trim();
+            q.AudioUrl = string.IsNullOrWhiteSpace(f.AudioUrl) ? null : f.AudioUrl.Trim();
             q.Marks = f.Marks;
             q.NegativeMarks = f.NegativeMarks;
             q.Difficulty = Conv.Cast(f.Difficulty, q.Difficulty);
@@ -333,7 +336,6 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
 
             if (isNew) await _questions.AddRow(q); else await _questions.UpdateRow(q);
 
-            // Options: remove old options and insert new ones (simple and duplicate-order safe)
             if (!isNew)
             {
                 var qid = q.QuestionId;
@@ -365,9 +367,7 @@ namespace Manikalearning.Application.Features.Handlers.Teacher
         }
     }
 
-    // =====================================================================
     // DELETE
-    // =====================================================================
     public record DeleteTeacherQuestionCommand(Guid TeacherId, Guid QuestionId) : IRequest<TeacherActionResult>;
 
     public class DeleteTeacherQuestionCommandHandler : IRequestHandler<DeleteTeacherQuestionCommand, TeacherActionResult>

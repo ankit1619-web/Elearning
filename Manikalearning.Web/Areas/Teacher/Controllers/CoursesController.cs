@@ -9,12 +9,11 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
     [Route("Teacher/[controller]")]
     public class CoursesController : TeacherBaseController
     {
-        private const long BigUpload = 524_288_000; // 500 MB (video)
+        private const long BigUpload = 524_288_000;  
         private readonly IWebHostEnvironment _env;
 
         public CoursesController(IMediator mediator, IWebHostEnvironment env) : base(mediator) { _env = env; }
-
-        // ------------------------------ COURSES ------------------------------
+         
         [HttpGet("")]
         public async Task<IActionResult> Index()
             => View(await Mediator.Send(new GetTeacherCoursesQuery(TeacherId)));
@@ -49,16 +48,14 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(Guid id)
             => Json(await Mediator.Send(new DeleteTeacherCourseCommand(TeacherId, id)));
-
-        // ------------------------------ MANAGE (sections + lectures) ------------------------------
+         
         [HttpGet("Manage/{id:guid}")]
         public async Task<IActionResult> Manage(Guid id)
         {
             var model = await Mediator.Send(new GetCourseManageQuery(TeacherId, id));
             return model == null ? NotFound() : View(model);
         }
-
-        // ------------------------------ SECTIONS ------------------------------
+         
         [HttpGet("SectionPartial")]
         public async Task<IActionResult> SectionPartial(Guid courseId, Guid? id)
         {
@@ -85,9 +82,8 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
         public async Task<IActionResult> MoveSection(Guid id, bool up)
             => Json(await Mediator.Send(new MoveCourseSectionCommand(TeacherId, id, up)));
 
-        // ------------------------------ LECTURES ------------------------------
-        [HttpGet("LecturePartial")]
-        public async Task<IActionResult> LecturePartial(Guid sectionId, Guid? id)
+        [HttpGet("Lecture")]
+        public async Task<IActionResult> Lecture(Guid sectionId, Guid? id, Guid? courseId)
         {
             var form = new TeacherLectureForm { CourseSectionId = sectionId };
             if (id != null && id != Guid.Empty)
@@ -104,7 +100,8 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
             if (form.PickSectionId != null)
                 vm.Topics = await Mediator.Send(new GetTeacherLookupQuery(LookupKind.Topics, form.PickSectionId));
 
-            return PartialView("_LectureForm", vm);
+            ViewBag.CourseId = courseId;
+            return View("Lecture", vm);
         }
 
         [HttpPost("SaveLecture")]
@@ -118,7 +115,7 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
             var (notes, nErr) = await TeacherFileStore.SaveAsync(_env, notesFile, "notes", TeacherFileStore.Docs, TeacherFileStore.MaxNotes);
             if (nErr != null) return Json(TeacherActionResult.Fail("Notes: " + nErr));
 
-            if (video != null) form.VideoUrl = video;      // upload ho to URL field ko override
+            if (video != null) form.VideoUrl = video;
             if (notes != null) form.NotesUrl = notes;
 
             return Json(await Mediator.Send(new SaveTeacherLectureCommand(TeacherId, form)));

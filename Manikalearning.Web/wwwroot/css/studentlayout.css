@@ -1269,3 +1269,8 @@ a:focus-visible, button:focus-visible, input:focus-visible {
         background: #fff4d6;
         color: #92400e;
     }
+.student-brand-logo {
+    height: 50px;
+    width: auto;
+    object-fit: contain;
+}

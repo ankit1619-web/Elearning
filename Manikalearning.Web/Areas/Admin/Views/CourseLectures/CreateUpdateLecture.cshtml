@@ -2,30 +2,65 @@
 
 @{
     string title = Model.IsEdit ? "Edit Lecture" : "Add New Lecture";
-    string actionName = Model.IsEdit ? "Edit" : "Create";
-     ViewData["Title"] = title;
+    string actionName = Model.IsEdit ? "Edit" : "Create"; 
+    var postUrl = Url.Content(Model.IsEdit ? "~/Admin/CourseLectures/Edit" : "~/Admin/CourseLectures/Create");
+    ViewData["Title"] = title;
     ViewData["HeaderTitle"] = title;
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
-} 
-@{
-    var postUrl = Model.IsEdit
-        ? Url.Action("Edit", "CourseLectures", new { area = "Admin" }) ?? "/Admin/CourseLectures/Edit"
-        : Url.Action("Create", "CourseLectures", new { area = "Admin" }) ?? "/Admin/CourseLectures/Create";
 }
 
 <style>
-    .nav-pills-custom .nav-link {
-        color: #6c757d;
-        border-radius: 8px;
-        padding: 8px 20px;
-        font-weight: 600;
+    .lecture-topbar {
+        background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%);
+        border-bottom: 1px solid #e2e8f0 !important;
+        backdrop-filter: blur(8px);
+    }
+
+    .lecture-back-btn {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #ffffff;
+        border: 1px solid #dbe2ef;
+        color: #334155;
         transition: all 0.2s ease;
     }
 
-        .nav-pills-custom .nav-link.active {
-            background-color: #0d6efd;
+        .lecture-back-btn:hover {
+            background: #5847E4;
+            border-color: #5847E4;
             color: #ffffff;
-            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.25);
+            transform: translateX(-2px);
+        }
+
+    .nav-pills-custom {
+        background: rgba(255, 255, 255, 0.85);
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .nav-pills-custom .nav-link {
+        color: #475569;
+        border-radius: 9px;
+        padding: 8px 18px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+        .nav-pills-custom .nav-link:hover:not(.active) {
+            color: #1B1842;
+            background: #f1f5f9;
+        }
+
+        .nav-pills-custom .nav-link.active {
+            background: linear-gradient(135deg, #5847E4 0%, #7C3AED 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(88, 71, 228, 0.28);
         }
 
     .note-editor.note-frame {
@@ -42,15 +77,18 @@
 </style>
 
 <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 px-4 py-3 border-bottom bg-light">
-        <div class="d-flex align-items-center gap-2">
-            <a href="/Admin/CourseLectures/@Model.CourseSectionId" class="btn btn-sm btn-light border shadow-none rounded-2" title="Back to Lectures">
+    <div class="lecture-topbar d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 px-4 py-3">
+        <div class="d-flex align-items-center gap-3">
+            <a href="/Admin/CourseLectures/@Model.CourseSectionId" class="lecture-back-btn shadow-none" title="Back to Lectures">
                 <i class="bi bi-arrow-left"></i>
             </a>
-            <h5 class="fw-bold text-dark mb-0">@title</h5>
+            <div>
+                <h5 class="fw-bold text-dark mb-0">@title</h5>
+                <small class="text-muted">Section #@Model.SectionName</small>
+            </div>
         </div>
 
-        <ul class="nav nav-pills nav-pills-custom gap-2" id="lecturePageTabs" role="tablist">
+        <ul class="nav nav-pills nav-pills-custom gap-1" id="lecturePageTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-details-btn" data-bs-toggle="pill" data-bs-target="#tab-details-pane" type="button" role="tab" aria-controls="tab-details-pane" aria-selected="true">
                     <i class="bi bi-info-circle me-1"></i> Lecture Details
@@ -63,8 +101,8 @@
             </li>
         </ul>
     </div>
-   
-<form id="courseLectureForm" action="@postUrl" method="post" enctype="multipart/form-data">
+
+    <form id="courseLectureForm" action="@postUrl" method="post" enctype="multipart/form-data">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="CourseSectionId" />
 
@@ -185,11 +223,12 @@
 
 <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.js"></script>
- <script>
+<script>
     (function () {
         'use strict';
 
         const form = document.getElementById('courseLectureForm');
+        const postUrl = '@postUrl';
 
         function initEditors() {
             jQuery('.rich-editor-lecture').each(function () {
@@ -334,17 +373,15 @@
             if (typeof Toast !== 'undefined' && Toast.showLoader) Toast.showLoader();
 
             try {
+                const tokenInput = form.querySelector('input[name="__RequestVerificationToken"]');
+                const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+                if (tokenInput) headers['RequestVerificationToken'] = tokenInput.value;
 
-               const tokenInput = form.querySelector('input[name="__RequestVerificationToken"]');
-               const headers = { 'X-Requested-With': 'XMLHttpRequest' };
-               if (tokenInput) headers['RequestVerificationToken'] = tokenInput.value;
-               const postUrl = '@postUrl';
-               const targetUrl = postUrl || form.getAttribute('action');
-               const res = await fetch(targetUrl, {
-                   method: 'POST',
-                   body: new FormData(form),
-                   headers
-               });
+                const res = await fetch(postUrl, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers
+                });
 
                 const contentType = res.headers.get('content-type') || '';
                 if (contentType.includes('application/json')) {
@@ -360,7 +397,7 @@
                         showError((data && data.message) ? data.message : 'Unable to save lecture.');
                         if (submitBtn) submitBtn.disabled = false;
                     }
-                } else { 
+                } else {
                     let hint = '';
                     if (res.status === 413 || res.status === 404 || res.status === 502) hint = ' The file may be too large (server upload limit).';
                     else if (res.status === 400) hint = ' Please refresh the page and try again (the security token may have expired).';
@@ -377,4 +414,4 @@
             }
         });
     })();
-</script>
+</script> 

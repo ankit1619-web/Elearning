@@ -4,6 +4,7 @@
     {
         public Guid LectureId { get; set; }
         public Guid CourseSectionId { get; set; }
+        public string SectionName { get; set; }
         public string LectureTitle { get; set; }
         public string? Description { get; set; }
         public string? VideoUrl { get; set; }

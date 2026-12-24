@@ -9,10 +9,17 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
     [Route("Teacher/[controller]")]
     public class QuestionsController : TeacherBaseController
     {
+        private const long MaxAudioUpload = 20_971_520;  
         private readonly ITranslationService _translationService;
-        public QuestionsController(IMediator mediator, ITranslationService translationService) : base(mediator)
+        private readonly IQuestionAudioStorage _audio;
+
+        public QuestionsController(
+            IMediator mediator,
+            ITranslationService translationService,
+            IQuestionAudioStorage audio) : base(mediator)
         {
             _translationService = translationService;
+            _audio = audio;
         }
 
         [HttpGet("")]
@@ -21,22 +28,66 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
             ViewData["Search"] = search;
             return View(await Mediator.Send(new GetTeacherQuestionsQuery(TeacherId, search, null, page)));
         }
-         
-        [HttpGet("CreatePartial")]
-        public async Task<IActionResult> CreatePartial()
-            => PartialView("_QuestionForm", await BuildVm(new TeacherQuestionForm()));
 
-        [HttpGet("EditPartial/{id:guid}")]
-        public async Task<IActionResult> EditPartial(Guid id)
+        [HttpGet("Create")]
+        public async Task<IActionResult> Create()
+            => View("CreateUpdate", await BuildVm(new TeacherQuestionForm()));
+
+        [HttpGet("Edit/{id:guid}")]
+        public async Task<IActionResult> Edit(Guid id)
         {
             var form = await Mediator.Send(new GetTeacherQuestionFormQuery(TeacherId, id));
-            return form == null ? NotFound() : PartialView("_QuestionForm", await BuildVm(form));
+            return form == null ? NotFound() : View("CreateUpdate", await BuildVm(form));
         }
 
         [HttpPost("Save")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Save(TeacherQuestionForm form)
-            => Json(await Mediator.Send(new SaveTeacherQuestionCommand(TeacherId, form)));
+        [RequestSizeLimit(MaxAudioUpload)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxAudioUpload)]
+        public async Task<IActionResult> Save(
+            TeacherQuestionForm form,
+            IFormFile? audioFile,
+            bool removeAudio = false,
+            CancellationToken ct = default)
+        {
+            string? newAudio = null;
+            string? oldAudio = form.AudioUrl;
+
+            if (audioFile is { Length: > 0 })
+            {
+                if (!_audio.IsValid(audioFile, out var err))
+                    return Json(TeacherActionResult.Fail("Audio: " + err));
+
+                newAudio = await _audio.SaveAsync(audioFile, ct);
+                form.AudioUrl = newAudio;
+            }
+            else if (removeAudio)
+            {
+                form.AudioUrl = null;
+            }
+
+            var result = await Mediator.Send(new SaveTeacherQuestionCommand(TeacherId, form), ct);
+
+            if (result.IsSuccess)
+            {
+                if (!string.IsNullOrWhiteSpace(oldAudio) && oldAudio != form.AudioUrl)
+                    _audio.Delete(oldAudio);
+            }
+            else if (newAudio != null)
+            {
+                _audio.Delete(newAudio);
+            }
+
+            return Json(result);
+        }
+
+        [HttpGet("GetAudio")]
+        public IActionResult GetAudio(string fileName)
+        {
+            var path = _audio.PhysicalPath(fileName);
+            if (path == null || !System.IO.File.Exists(path)) return NotFound();
+            return PhysicalFile(path, _audio.ContentType(path), enableRangeProcessing: true);
+        }
 
         [HttpPost("Delete/{id:guid}")]
         [ValidateAntiForgeryToken]
@@ -58,6 +109,7 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
         }
 
         [HttpPost("AutoTranslate")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AutoTranslate(string text, string targetLang = "hi")
         {
             if (string.IsNullOrWhiteSpace(text))
@@ -66,10 +118,7 @@ namespace Manikalearning.Web.Areas.Teacher.Controllers
             try
             {
                 string translated = await _translationService.TranslateAsync(text, targetLang);
-
-                string translatedText = translated;
-
-                return Json(new { translatedText });
+                return Json(new { translatedText = translated });
             }
             catch (Exception ex)
             {

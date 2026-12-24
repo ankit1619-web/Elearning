@@ -1,7 +1,19 @@
 ﻿@{
-    var title = ViewData["Title"] ?? "Manika Learning Academy";
+    var title = ViewData["Title"]?.ToString();
+    var pageTitle = string.IsNullOrWhiteSpace(title)
+        ? "Manika Learning Academy"
+        : $"{title} - Manika Learning Academy";
 
-    // Menu active state: current controller ke hisaab se
+    var metaDescription = ViewData["MetaDescription"]?.ToString()
+        ?? "Prepare smarter with Manika Learning Academy: PYQs, mock tests, practice questions, and expert-led courses for competitive exams.";
+
+    var metaKeywords = ViewData["MetaKeywords"]?.ToString()
+        ?? "Manika Learning Academy, PYQs, mock tests, practice questions, competitive exams, online courses";
+
+    var canonicalUrl = ViewData["CanonicalUrl"]?.ToString();
+    var ogImage = ViewData["OgImage"]?.ToString() ?? "~/Images/mla_icon.png";
+    var robotsContent = ViewData["Robots"]?.ToString() ?? "index, follow";
+     
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
     string Active(params string[] names)
@@ -23,15 +35,37 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>@title - Manika Learning</title>
-
-    <meta name="description"
-          content="Prepare smarter with PYQs, mock tests, practice questions and expert courses." />
+    <title>@pageTitle</title>
+     
+    <link rel="icon" type="image/png" sizes="32x32" href="~/Images/mla_icon.png" asp-append-version="true" />
+    <link rel="shortcut icon" type="image/png" href="~/Images/mla_icon.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/Images/mla_icon.png" asp-append-version="true" />
+     
+    <meta name="description" content="@metaDescription" />
+    <meta name="keywords" content="@metaKeywords" />
+    <meta name="robots" content="@robotsContent" />
+    @if (!string.IsNullOrWhiteSpace(canonicalUrl))
+    {
+        <link rel="canonical" href="@canonicalUrl" />
+    }
+     
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Manika Learning Academy" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@metaDescription" />
+    <meta property="og:image" content="@Url.Content(ogImage)" />
+    @if (!string.IsNullOrWhiteSpace(canonicalUrl))
+    {
+        <meta property="og:url" content="@canonicalUrl" />
+    }
+     
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@pageTitle" />
+    <meta name="twitter:description" content="@metaDescription" />
+    <meta name="twitter:image" content="@Url.Content(ogImage)" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
-
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
           rel="stylesheet">
 
@@ -44,102 +78,64 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/layout-extras.css" asp-append-version="true" />
 
+    @await RenderSectionAsync("Meta", required: false)
     @await RenderSectionAsync("Styles", required: false)
 </head>
 
-<body>  
+<body>
     <div class="top-offer-bar">
-        <div class="container"> 
-            <div class="d-flex justify-content-center align-items-center gap-2"> 
-                <span class="offer-dot"></span> 
-                <span>
-                    New Batch Starting Soon
-                </span> 
-                <a asp-controller="Course"
-                   asp-action="Index"
-                       class="offer-link">
+        <div class="container">
+            <div class="d-flex justify-content-center align-items-center gap-2">
+                <span class="offer-dot"></span>
+                <span>New Batch Starting Soon</span>
+                <a asp-controller="Course" asp-action="Index" class="offer-link">
                     Explore Courses
                     <i class="bi bi-arrow-right"></i>
-                </a> 
-            </div> 
+                </a>
+            </div>
         </div>
     </div>
-      
-    <header class="main-header"> 
-        <nav class="navbar navbar-expand-lg"> 
-            <div class="container">  
-                <a class="navbar-brand brand"
-                       asp-controller="Home"
-                       asp-action="Index">
-                    <span class="brand-icon">
-                        <i class="bi bi-mortarboard-fill"></i>
-                    </span>
-                    <span>
-                        Manika<span>Learning</span>
-                    </span>
 
-                </a>  
+    <header class="main-header">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container">
+                <a class="navbar-brand brand d-inline-flex align-items-center gap-2"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    <img src="~/Images/mla_logo.png"
+                         alt="Manika Learning Academy"
+                         class="site-logo-img"
+                         asp-append-version="true" />
+                </a>
+
                 <button class="navbar-toggler"
                         type="button"
                         data-bs-toggle="collapse"
                         data-bs-target="#mainNavbar"
                         aria-controls="mainNavbar"
-                        aria-label="Toggle menu"> 
+                        aria-label="Toggle menu">
                     <i class="bi bi-list"></i>
+                </button>
 
-                </button> 
-
-                <div class="collapse navbar-collapse"
-                     id="mainNavbar"> 
+                <div class="collapse navbar-collapse" id="mainNavbar">
                     <ul class="navbar-nav mx-auto">
-
                         <li class="nav-item">
-                            <a class="nav-link @Active("Home")"
-                                   asp-controller="Home"
-                                   asp-action="Index">
-                                Home
-                            </a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link @Active("Exams")"
-                                   asp-controller="Exams"
-                                   asp-action="Index">
-                                Exams
-                            </a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link @Active("PYQ")"
-                                   asp-controller="PYQ"
-                                   asp-action="Index">
-                                PYQs
-                            </a>
-                        </li>
-                        
-                        <li class="nav-item">
-                            <a class="nav-link @Active("Course", "Courses")"
-                                   asp-controller="Course"
-                                   asp-action="Index">
-                                Courses
-                            </a>
+                            <a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @Active("Plans")"
-                                   asp-controller="Plans"
-                                   asp-action="Index">
-                                Plans
-                            </a>
+                            <a class="nav-link @Active("Exams")" asp-controller="Exams" asp-action="Index">Exams</a>
                         </li>
-
-                        @* <li class="nav-item">
-                            <a class="nav-link @Active("Tests")"
-                                   asp-controller="Tests"
-                                   asp-action="Index">
-                                Mock Tests
-                            </a>
-                        </li>   *@
+                        <li class="nav-item">
+                            <a class="nav-link @Active("PYQ")" asp-controller="PYQ" asp-action="Index">PYQs</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @Active("Course", "Courses")" asp-controller="Course" asp-action="Index">Courses</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @Active("Plans")" asp-controller="Plans" asp-action="Index">Plans</a>
+                        </li>
                     </ul>
+
                     <div class="nav-actions">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
@@ -148,7 +144,7 @@
                                      : User.IsInRole("Student") ? "Student"
                                      : null;
 
-                            @if (area != null)
+                            if (area != null)
                             {
                                 <a asp-area="@area" asp-controller="Dashboard" asp-action="Index"
                                    class="btn btn-primary-custom">
@@ -163,43 +159,33 @@
                         }
                         else
                         {
-                            <a asp-area="" asp-controller="Account" asp-action="Login" class="login-link">Login</a> 
+                            <a asp-area="" asp-controller="Account" asp-action="Login" class="login-link">Login</a>
                             <a asp-area="" asp-controller="Account" asp-action="Register" class="btn btn-primary-custom">
                                 Get Started
                                 <i class="bi bi-arrow-up-right"></i>
                             </a>
                         }
                     </div>
-
-
                 </div>
-
             </div>
-
         </nav>
-
     </header>
-     
 
     <main>
-
         @RenderBody()
-
     </main>
-      
 
     <footer class="site-footer">
-
         <div class="container">
-
             <div class="row g-5">
-
-                <div class="col-lg-4"> 
-                    <a class="footer-brand"  asp-controller="Home"  asp-action="Index"> 
-                        <span class="brand-icon">
-                            <i class="bi bi-mortarboard-fill"></i>
-                        </span>
-                        Manika<span>Learning</span> 
+                <div class="col-lg-4">
+                    <a class="footer-brand d-inline-flex align-items-center gap-2"
+                       asp-controller="Home"
+                       asp-action="Index">
+                        <img src="~/Images/mla_logo.png"
+                             alt="Manika Learning Academy"
+                             class="site-logo-img footer-logo-img"
+                             asp-append-version="true" />
                     </a>
 
                     <p class="footer-description">
@@ -209,39 +195,28 @@
                     </p>
 
                     <div class="social-links">
-
-                        <a href="#">
-                            <i class="bi bi-instagram"></i>
-                        </a>
+                        <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
                         @{
                             var youtube = "https://www.youtube.com/@manikalearningacademy";
                         }
-                        <a href="@youtube" target="_blank">
+                        <a href="@youtube" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
                             <i class="bi bi-youtube"></i>
                         </a>
-
-                        <a href="#">
-                            <i class="bi bi-telegram"></i>
-                        </a>
-
-                        <a href="https://www.whatsapp.com/channel/0029Vb7XLuMLNSa6IBMp4N0G" target="_blank">
+                        <a href="#" aria-label="Telegram"><i class="bi bi-telegram"></i></a>
+                        <a href="https://www.whatsapp.com/channel/0029Vb7XLuMLNSa6IBMp4N0G"
+                           target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
                             <i class="bi bi-whatsapp"></i>
                         </a>
-
                     </div>
-
                 </div>
 
-
                 <div class="col-6 col-lg-2">
-
                     <h6>Platform</h6>
-
                     <a asp-controller="Exams" asp-action="Index">Exams</a>
                     <a asp-controller="PYQ" asp-action="Index">PYQs</a>
                     <a asp-controller="PYQ" asp-action="Index">Practice</a>
                     <a asp-controller="Course" asp-action="Index">Courses</a>
-                </div>   
+                </div>
 
                 <div class="col-6 col-lg-2">
                     <h6>Company</h6>
@@ -257,41 +232,33 @@
                     <a asp-controller="Pages" asp-action="Terms">Terms & Conditions</a>
                     <a asp-controller="Pages" asp-action="Refund">Refund Policy</a>
                 </div>
-            </div> 
+            </div>
 
             <hr />
 
             <div class="footer-bottom">
-
-                <span>
-                    © @DateTime.Now.Year Manika Learning Academy. All rights reserved.
-                </span>
-
-                <span>
-                    Made for learners.
-                </span>
-
+                <span>© @DateTime.Now.Year Manika Learning Academy. All rights reserved.</span>
+                <span>Made for learners.</span>
             </div>
-
         </div>
+    </footer>
 
-    </footer> 
-
-    <!-- Back to top: WhatsApp icon ke theek upar -->
     <button type="button" id="backToTop" class="back-to-top" aria-label="Back to top">
         <i class="bi bi-arrow-up"></i>
     </button>
 
-    <a href="https://www.whatsapp.com/channel/0029Vb7XLuMLNSa6IBMp4N0G" class="floating-whatsapp" target="_blank" aria-label="WhatsApp">
-        <i class="bi bi-whatsapp"></i> 
-    </a> 
-    
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <a href="https://www.whatsapp.com/channel/0029Vb7XLuMLNSa6IBMp4N0G"
+       class="floating-whatsapp"
+       target="_blank"
+       rel="noopener noreferrer"
+       aria-label="WhatsApp">
+        <i class="bi bi-whatsapp"></i>
+    </a>
 
-    <script src="~/js/site.js"  asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/layout-extras.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
-
 </body>
 </html>

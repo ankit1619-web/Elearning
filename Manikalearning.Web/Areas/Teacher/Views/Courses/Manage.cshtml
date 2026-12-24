@@ -66,10 +66,10 @@
                 }
             </div>
             <div class="d-flex gap-1">
-                <button class="btn btn-sm btn-primary-custom px-3"
-                        onclick="Toast.openModal('/Teacher/Courses/LecturePartial?sectionId=@s.CourseSectionId', 'modal-xl')">
+                <a class="btn btn-sm btn-primary-custom px-3"
+                   href="/Teacher/Courses/Lecture?sectionId=@s.CourseSectionId&courseId=@Model.CourseId">
                     <i class="bi bi-plus-lg me-1"></i> Lecture
-                </button>
+                </a>
                 <button class="btn btn-sm btn-light" title="Move up" onclick="TeacherAjax.post('/Teacher/Courses/MoveSection/@s.CourseSectionId', { up: true })"><i class="bi bi-arrow-up"></i></button>
                 <button class="btn btn-sm btn-light" title="Move down" onclick="TeacherAjax.post('/Teacher/Courses/MoveSection/@s.CourseSectionId', { up: false })"><i class="bi bi-arrow-down"></i></button>
                 <button class="btn btn-sm btn-light text-primary" title="Edit section"
@@ -124,10 +124,11 @@
                                 <div class="d-inline-flex gap-1">
                                     <button class="btn btn-sm btn-light" title="Move up" onclick="TeacherAjax.post('/Teacher/Courses/MoveLecture/@l.LectureId', { up: true })"><i class="bi bi-arrow-up"></i></button>
                                     <button class="btn btn-sm btn-light" title="Move down" onclick="TeacherAjax.post('/Teacher/Courses/MoveLecture/@l.LectureId', { up: false })"><i class="bi bi-arrow-down"></i></button>
-                                    <button class="btn btn-sm btn-light text-primary" title="Edit"
-                                            onclick="Toast.openModal('/Teacher/Courses/LecturePartial?sectionId=@s.CourseSectionId&id=@l.LectureId', 'modal-xl')">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </button>
+                                    <a class="btn btn-sm btn-light text-primary" title="Edit"
+                                         href="/Teacher/Courses/Lecture?sectionId=@s.CourseSectionId&id=@l.LectureId&courseId=@Model.CourseId">
+                                          <i class="bi bi-pencil-square"></i>
+                                      </a>
+                                     
                                     <button class="btn btn-sm btn-light text-danger" title="Delete"
                                             onclick="TeacherAjax.confirmPost('Delete lecture?', 'This lecture will be permanently removed.', '/Teacher/Courses/DeleteLecture/@l.LectureId')">
                                         <i class="bi bi-trash"></i>

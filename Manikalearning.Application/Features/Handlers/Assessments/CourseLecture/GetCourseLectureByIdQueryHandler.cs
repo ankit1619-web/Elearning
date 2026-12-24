@@ -2,6 +2,7 @@
 using Manikalearning.Application.Features.Commands.Assessments.CourseLecture;
 using Manikalearning.Application.Interface;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Manikalearning.Application.Features.Handlers.Assessments.CourseLecture
@@ -23,7 +24,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.CourseLecture
         {
             try
             {
-                var x = await _lectureRepository.GetByIdAsync(request.Id);
+                var x = await _lectureRepository.Entity().Include(x=>x.CourseSection).Where(x=>x.LectureId==request.Id).FirstOrDefaultAsync();
                 if (x == null)
                 {
                     _logger.LogWarning("Course lecture not found: {LectureId}", request.Id);
@@ -33,6 +34,7 @@ namespace Manikalearning.Application.Features.Handlers.Assessments.CourseLecture
                 var dto = new CourseLectureDto
                 {
                     LectureId = x.LectureId,
+                    SectionName= x.CourseSection.SectionName,
                     CourseSectionId = x.CourseSectionId,
                     LectureTitle = x.LectureTitle,
                     VideoUrl = x.VideoUrl,

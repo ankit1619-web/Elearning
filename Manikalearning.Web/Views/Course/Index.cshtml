@@ -1,8 +1,10 @@
 ﻿@using Manikalearning.Application.DTOs
 @model MyCoursesViewModel
-@{ 
+ 
+@{
     ViewData["Title"] = !string.IsNullOrWhiteSpace(Model.ExamName) ? $"{Model.ExamName} Courses" : "All Courses";
-}
+    ViewData["MetaDescription"] = "Browse structured exam courses, video lectures, and PYQ practice sets on Manika Learning Academy.";
+    ViewData["CanonicalUrl"] = "https://manikalearning.com/Course";
 }
 
 <section class="page-hero">

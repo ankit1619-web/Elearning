@@ -1,4 +1,6 @@
 ﻿@using Manikalearning.Application.Features.Handlers.Teacher
+
+@using Manikalearning.Web.Helpers
 @model PagedResult<PickQuestionRow>
 @{
     var testId = (Guid)ViewData["TestId"]!;
@@ -61,10 +63,12 @@
                     <tbody>
                         @foreach (var q in Model.Items)
                         {
-                            var text = q.QuestionText.Length > 110 ? q.QuestionText.Substring(0, 110) + "..." : q.QuestionText;
-                            <tr>
+                             <tr>
                                 <td class="ps-3"><input type="checkbox" name="questionIds" value="@q.QuestionId" class="form-check-input shadow-none" /></td>
-                                <td class="fw-medium text-dark">@text</td>
+                                <td class="fw-medium text-dark">
+                                    <span class="fw-medium text-dark text-wrap fs-6" style="max-height: 4.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                                       @RichTextExtensions.Plain(q.QuestionText)
+                                   </span></td>
                                 <td class="small text-muted">@(q.TopicName ?? "-")</td>
                                 <td><span class="badge bg-@DiffCls(q.Difficulty) bg-opacity-10 text-@DiffCls(q.Difficulty) rounded-pill">@Diff(q.Difficulty)</span></td>
                                 <td class="small">@q.Marks.ToString("0.##")</td>

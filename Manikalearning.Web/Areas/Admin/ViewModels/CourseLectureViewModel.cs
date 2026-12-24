@@ -6,6 +6,7 @@ namespace Manikalearning.Web.Areas.Admin.ViewModels
 {
     public class CourseLectureViewModel
     {
+        public string SectionName { get; set; } = string.Empty;
         public Guid LectureId { get; set; }
 
         [Required(ErrorMessage = "Section ID is required.")]

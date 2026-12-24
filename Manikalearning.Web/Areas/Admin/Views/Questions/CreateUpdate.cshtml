@@ -10,7 +10,6 @@
     {
         id = o.OptionId,
         text = o.OptionText,
-        hi = o.OptionTextHindi,
         correct = o.IsCorrect
     }).ToList();
 }
@@ -28,12 +27,6 @@
             color: #1e1b4b;
             font-size: 1rem;
         }
-
-    .q-lang-badge {
-        font-size: .72rem;
-        font-weight: 700;
-        letter-spacing: .04em;
-    }
 
     .q-actions {
         position: sticky;
@@ -61,7 +54,7 @@
 
 <div class="d-flex align-items-center justify-content-between mb-3">
     <div>
-         <h4 class="fw-bold text-dark mb-0 mt-1">@ViewData["Title"]</h4>
+        <h4 class="fw-bold text-dark mb-0 mt-1">@ViewData["Title"]</h4>
     </div>
 </div>
 
@@ -73,7 +66,7 @@
     }
 
     <div class="q-section p-4 mb-3">
-        <div class="q-title mb-3"><i class="bi bi-diagram-3 me-2 text-primary"></i>Category & Type</div>
+        <div class="q-title mb-3"><i class="bi bi-diagram-3 me-2 text-primary"></i>Category &amp; Type</div>
         <div class="row g-3">
             <div class="col-md-4">
                 <label asp-for="SubjectId" class="form-label small fw-semibold text-muted">Subject *</label>
@@ -113,25 +106,12 @@
     </div>
 
     <div class="q-section p-4 mb-3">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <div class="q-title"><i class="bi bi-question-circle me-2 text-primary"></i>Question</div>
-            <button type="button" class="btn btn-sm btn-outline-success rounded-2 py-1" id="btnAutoTranslate" title="Auto translate English fields to Hindi">
-                <i class="bi bi-translate me-1"></i> Auto Translate (EN ➔ HI)
-            </button>
-        </div>
+        <div class="q-title mb-3"><i class="bi bi-question-circle me-2 text-primary"></i>Question</div>
 
         <div class="row g-3">
-            <div class="col-lg-6">
-                <label asp-for="QuestionText" class="form-label small fw-semibold text-muted">
-                    <span class="badge bg-primary q-lang-badge me-1">EN</span> Question Text (English) *
-                </label>
-                <textarea asp-for="QuestionText" id="txtQuestionEn" class="form-control rich-editor-question" rows="3" placeholder="Enter question in English..."></textarea>
-            </div>
-            <div class="col-lg-6">
-                <label asp-for="QuestionTextHindi" class="form-label small fw-semibold text-muted">
-                    <span class="badge bg-warning text-dark q-lang-badge me-1">हिं</span> प्रश्न (हिंदी)
-                </label>
-                <textarea asp-for="QuestionTextHindi" id="txtQuestionHi" class="form-control rich-editor-question" rows="3" placeholder="हिंदी में प्रश्न दर्ज करें..."></textarea>
+            <div class="col-12">
+                <label asp-for="QuestionText" class="form-label small fw-semibold text-muted">Question Text *</label>
+                <textarea asp-for="QuestionText" id="txtQuestion" class="form-control rich-editor-question" rows="3" placeholder="Enter question..."></textarea>
             </div>
         </div>
 
@@ -170,47 +150,20 @@
             </button>
         </div>
 
-        <div class="row g-2 text-muted small fw-semibold px-1 mb-1 d-none d-lg-flex">
-            <div class="col-auto" style="width: 52px;"></div>
-            <div class="col">English</div>
-            <div class="col">हिंदी (Hindi)</div>
-            <div class="col-auto" style="width: 150px;"></div>
-        </div>
-
         <div id="optionsContainer"></div>
     </div>
 
     <div class="q-section p-4 mb-3">
         <div class="q-title mb-3"><i class="bi bi-lightbulb me-2 text-primary"></i>Solution</div>
 
-        <div class="row g-3 mb-3">
-            <div class="col-lg-6">
-                <label asp-for="ShortExplanation" class="form-label small fw-semibold text-muted">
-                    <span class="badge bg-primary q-lang-badge me-1">EN</span> Short Hint
-                </label>
-                <input asp-for="ShortExplanation" id="txtShortEn" class="form-control form-control-sm rounded-2 shadow-none" placeholder="Brief hint..." />
-            </div>
-            <div class="col-lg-6">
-                <label asp-for="ShortExplanationHindi" class="form-label small fw-semibold text-muted">
-                    <span class="badge bg-warning text-dark q-lang-badge me-1">हिं</span> संक्षिप्त संकेत
-                </label>
-                <input asp-for="ShortExplanationHindi" id="txtShortHi" class="form-control form-control-sm rounded-2 shadow-none" placeholder="संक्षिप्त संकेत..." />
-            </div>
+        <div class="mb-3">
+            <label asp-for="ShortExplanation" class="form-label small fw-semibold text-muted">Short Hint</label>
+            <input asp-for="ShortExplanation" id="txtShortExplanation" class="form-control form-control-sm rounded-2 shadow-none" placeholder="Brief hint..." />
         </div>
 
-        <div class="row g-3">
-            <div class="col-lg-6">
-                <label asp-for="Explanation" class="form-label small fw-semibold text-muted">
-                    <span class="badge bg-primary q-lang-badge me-1">EN</span> Detailed Solution
-                </label>
-                <textarea asp-for="Explanation" id="txtExplanationEn" class="form-control rich-editor-question" rows="3" placeholder="Detailed explanation..."></textarea>
-            </div>
-            <div class="col-lg-6">
-                <label asp-for="ExplanationHindi" class="form-label small fw-semibold text-muted">
-                    <span class="badge bg-warning text-dark q-lang-badge me-1">हिं</span> विस्तृत हल
-                </label>
-                <textarea asp-for="ExplanationHindi" id="txtExplanationHi" class="form-control rich-editor-question" rows="3" placeholder="विस्तृत हल..."></textarea>
-            </div>
+        <div>
+            <label asp-for="Explanation" class="form-label small fw-semibold text-muted">Detailed Solution</label>
+            <textarea asp-for="Explanation" id="txtExplanation" class="form-control rich-editor-question" rows="3" placeholder="Detailed explanation..."></textarea>
         </div>
     </div>
 
@@ -320,11 +273,8 @@
                             <input type="hidden" class="option-label" name="Options[${index}].OptionLabel" value="${labelText}" />
                             <input type="hidden" class="option-display-order" name="Options[${index}].DisplayOrder" value="${index + 1}" />
                         </div>
-                        <div class="col-12 col-lg">
-                            <input type="text" name="Options[${index}].OptionText" class="form-control form-control-sm shadow-none option-text-input option-text-en" placeholder="Option Text (English)" required />
-                        </div>
-                        <div class="col-12 col-lg">
-                            <input type="text" name="Options[${index}].OptionTextHindi" class="form-control form-control-sm shadow-none option-text-hi" placeholder="विकल्प पाठ (हिंदी)" />
+                        <div class="col">
+                            <input type="text" name="Options[${index}].OptionText" class="form-control form-control-sm shadow-none option-text-input" placeholder="Option Text" required />
                         </div>
                         <div class="col-auto d-flex align-items-center gap-2" style="min-width: 150px;">
                             <div class="d-flex align-items-center option-selector-container">
@@ -339,8 +289,7 @@
                 </div>`;
 
             wrap.querySelector('.option-id').value = (opt && opt.id) ? opt.id : EMPTY_GUID;
-            wrap.querySelector('.option-text-en').value = (opt && opt.text) || '';
-            wrap.querySelector('.option-text-hi').value = (opt && opt.hi) || '';
+            wrap.querySelector('.option-text-input').value = (opt && opt.text) || '';
             if (opt && opt.correct) wrap.querySelector('.option-correct-input').checked = true;
             return wrap;
         }
@@ -366,7 +315,6 @@
                 set('.option-label', `Options[${index}].OptionLabel`, labelText);
                 set('.option-display-order', `Options[${index}].DisplayOrder`, index + 1);
                 set('.option-text-input', `Options[${index}].OptionText`);
-                set('.option-text-hi', `Options[${index}].OptionTextHindi`);
 
                 const selectorDiv = row.querySelector('.option-selector-container');
                 if (selectorDiv) {
@@ -480,19 +428,6 @@
             return !text && !/<img/i.test(html);
         }
 
-        function getEditorHtml(sel) {
-            const $el = window.jQuery ? jQuery(sel) : null;
-            if (!$el || !$el.length) { const el = document.querySelector(sel); return el && !isEditorEmpty(el.value) ? el.value : ''; }
-            const html = $el.data('summernote') ? $el.summernote('code') : ($el.val() || '');
-            return isEditorEmpty(html) ? '' : html;
-        }
-
-        function setEditorHtml(sel, html) {
-            const $el = jQuery(sel);
-            if ($el.data('summernote')) $el.summernote('code', html);
-            else $el.val(html);
-        }
-
         function syncEditors() {
             if (!window.jQuery) return;
             jQuery('.rich-editor-question').each(function () {
@@ -506,7 +441,7 @@
                 jQuery(this).summernote({
                     height: 190,
                     placeholder: jQuery(this).attr('placeholder') || '',
-                    lineHeights: ['0.8', '1.0', '1.2', '1.4', '1.5', '1.8', '2.0', '2.5', '3.0'],                
+                    lineHeights: ['0.8', '1.0', '1.2', '1.4', '1.5', '1.8', '2.0', '2.5', '3.0'],
                     toolbar: [
                         ['style', ['style']],
                         ['font', ['bold', 'italic', 'underline', 'superscript', 'subscript', 'clear']],
@@ -514,7 +449,7 @@
                         ['para', ['ul', 'ol', 'paragraph']],
                         ['height', ['height']],
                         ['table', ['table']],
-                        ['insert', ['link', 'picture']]                       
+                        ['insert', ['link', 'picture']]
                     ],
                     callbacks: {
                         onImageUpload: function (files) {
@@ -570,60 +505,6 @@
             });
         }
 
-        async function translateApi(text, targetLang = 'hi') {
-            if (!text) return '';
-            const body = new URLSearchParams();
-            body.append('text', text);
-            body.append('targetLang', targetLang);
-
-            const response = await fetch('/Admin/Questions/AutoTranslate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: body.toString()
-            });
-            if (!response.ok) return '';
-            const data = await response.json();
-            return data && data.translatedText ? data.translatedText : '';
-        }
-
-        const btnAutoTranslate = document.getElementById('btnAutoTranslate');
-        btnAutoTranslate.addEventListener('click', async function () {
-            const originalText = btnAutoTranslate.innerHTML;
-            btnAutoTranslate.disabled = true;
-            btnAutoTranslate.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Translating...';
-
-            try {
-                const jobs = [];
-
-                const qEn = getEditorHtml('#txtQuestionEn');
-                if (qEn) jobs.push(translateApi(qEn).then(t => { if (t) setEditorHtml('#txtQuestionHi', t); }));
-
-                const exEn = getEditorHtml('#txtExplanationEn');
-                if (exEn) jobs.push(translateApi(exEn).then(t => { if (t) setEditorHtml('#txtExplanationHi', t); }));
-
-                const shEn = document.getElementById('txtShortEn');
-                const shHi = document.getElementById('txtShortHi');
-                if (shEn && shEn.value.trim()) jobs.push(translateApi(shEn.value.trim()).then(t => { if (t) shHi.value = t; }));
-
-                const enInputs = container.querySelectorAll('.option-text-en');
-                const hiInputs = container.querySelectorAll('.option-text-hi');
-                enInputs.forEach((enInput, i) => {
-                    if (enInput.value.trim() && hiInputs[i]) {
-                        jobs.push(translateApi(enInput.value.trim()).then(t => { if (t) hiInputs[i].value = t; }));
-                    }
-                });
-
-                await Promise.all(jobs);
-                if (typeof Toast !== 'undefined' && Toast.success) Toast.success("Translated successfully!");
-            } catch (err) {
-                console.error("Translation error:", err);
-                if (typeof Toast !== 'undefined' && Toast.error) Toast.error("Translation failed. Please try again.");
-            } finally {
-                btnAutoTranslate.disabled = false;
-                btnAutoTranslate.innerHTML = originalText;
-            }
-        });
-
         function showError(msg) {
             if (typeof Toast !== 'undefined' && Toast.error) Toast.error(msg); else alert(msg);
         }
@@ -634,9 +515,10 @@
             if (!form.checkValidity()) { form.reportValidity(); return; }
 
             syncEditors();
-            if (isEditorEmpty(document.getElementById('txtQuestionEn').value)) {
-                showError('Question text (English) is required.');
-                document.getElementById('txtQuestionEn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const qEl = document.getElementById('txtQuestion');
+            if (isEditorEmpty(qEl.value)) {
+                showError('Question text is required.');
+                qEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
 
@@ -664,4 +546,4 @@
             }
         });
     })();
-</script> 
+</script>

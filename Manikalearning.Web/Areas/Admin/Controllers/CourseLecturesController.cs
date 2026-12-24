@@ -49,12 +49,15 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
         [HttpGet("Create/{sectionId:guid}")]
         public async Task<IActionResult> Create(Guid sectionId)
         {
+            var sectionResponse = await _mediator.Send(new GetCourseSectionByIdQuery(sectionId));
+             
             var topicsLookup = await _mediator.Send(new GetTopicsLookupQuery(Guid.Empty));
             var topics = topicsLookup.IsSuccess ? topicsLookup.Data : new List<LookupDto>();
-
+            
             var viewModel = new CourseLectureViewModel
             {
                 CourseSectionId = sectionId,
+                SectionName=sectionResponse.Data.SectionName,
                 DisplayOrder = 1,
                 IsActive = true,
                 Topics = topics.Select(t => new SelectListItem
@@ -80,6 +83,7 @@ namespace Manikalearning.Web.Areas.Admin.Controllers
             {
                 LectureId = response.Data.LectureId,
                 CourseSectionId = response.Data.CourseSectionId,
+                SectionName = response.Data.SectionName,
                 Title = response.Data.LectureTitle,
                 VideoUrl = response.Data.VideoUrl,
                 PdfUrl = response.Data.NotesUrl,

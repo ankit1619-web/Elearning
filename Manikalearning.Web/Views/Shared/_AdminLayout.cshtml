@@ -1,10 +1,57 @@
 ﻿@using Manikalearning.Web.Helpers
+@{
+    var title = ViewData["Title"]?.ToString();
+    var pageTitle = string.IsNullOrWhiteSpace(title)
+        ? "Admin - Manika Learning Admin"
+        : $"{title} - Manika Learning Admin";
+
+    var metaDescription = ViewData["MetaDescription"]?.ToString()
+        ?? "Manika Learning Academy Admin Portal: manage users, curriculum, PYQs, courses, mock tests, subscriptions, and student progress.";
+
+    var metaKeywords = ViewData["MetaKeywords"]?.ToString()
+        ?? "Manika Learning Admin, LMS management, exam portal admin, PYQs, mock tests";
+
+    var canonicalUrl = ViewData["CanonicalUrl"]?.ToString();
+    var ogImage = ViewData["OgImage"]?.ToString() ?? "~/Images/mla_icon.png";
+    var robotsContent = ViewData["Robots"]?.ToString() ?? "noindex, nofollow";
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@(ViewData["Title"] ?? "Admin") - Manika Learning Admin</title>
+    <title>@pageTitle</title>
+
+    <!-- Icons / Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="~/Images/mla_icon.png" asp-append-version="true" />
+    <link rel="shortcut icon" type="image/png" href="~/Images/mla_icon.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/Images/mla_icon.png" asp-append-version="true" />
+
+    <!-- SEO / Meta Tags -->
+    <meta name="description" content="@metaDescription" />
+    <meta name="keywords" content="@metaKeywords" />
+    <meta name="robots" content="@robotsContent" />
+    @if (!string.IsNullOrWhiteSpace(canonicalUrl))
+    {
+        <link rel="canonical" href="@canonicalUrl" />
+    }
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Manika Learning Academy" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@metaDescription" />
+    <meta property="og:image" content="@Url.Content(ogImage)" />
+    @if (!string.IsNullOrWhiteSpace(canonicalUrl))
+    {
+        <meta property="og:url" content="@canonicalUrl" />
+    }
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="@pageTitle" />
+    <meta name="twitter:description" content="@metaDescription" />
+    <meta name="twitter:image" content="@Url.Content(ogImage)" />
 
     <!-- Stylesheets -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
@@ -12,21 +59,22 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/adminlayout.css" asp-append-version="true" />
 
+    @await RenderSectionAsync("Meta", required: false)
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-     
+
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-     
+
     <nav id="sidebar">
         <div class="sidebar-brand">
-            <div class="brand-icon">
-                <i class="bi bi-mortarboard-fill"></i>
-            </div>
-            <div class="brand-text">
-                <span class="fw-bold fs-6">Manika Admin</span>
-                <small class="d-block text-muted" style="font-size: 11px;">LMS Management</small>
-            </div>
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="d-flex align-items-center text-decoration-none gap-2 min-w-0">
+                <img src="~/Images/mla_logo.png"
+                     alt="Manika Learning Academy"
+                     class="admin-brand-logo"
+                     asp-append-version="true" />
+                 
+            </a>
             <button type="button" class="btn btn-sm btn-light border-0 d-lg-none ms-auto" id="sidebarCloseBtn" aria-label="Close Sidebar">
                 <i class="bi bi-x-lg"></i>
             </button>
@@ -34,14 +82,14 @@
 
         <div class="sidebar-scroll">
             <ul class="nav flex-column" id="adminSidebarMenu">
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsActive("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
                         <i class="bi bi-grid-1x2-fill"></i>
                         <span>Dashboard</span>
                     </a>
                 </li>
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsMenuCollapsed("Users", "Roles", "UserRoles")"
                        data-bs-toggle="collapse" href="#menuUsers" role="button" aria-expanded="false" aria-controls="menuUsers">
@@ -51,11 +99,11 @@
                     </a>
                     <div class="collapse @Html.IsMenuShow("Users", "Roles", "UserRoles")" id="menuUsers" data-bs-parent="#adminSidebarMenu">
                         <ul class="sub-menu">
-                            <li><a class="sub-link @Html.IsActive("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li> 
+                            <li><a class="sub-link @Html.IsActive("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>
                         </ul>
                     </div>
                 </li>
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsMenuCollapsed("Exams", "Subjects", "Sections", "Topics", "SubTopics")"
                        data-bs-toggle="collapse" href="#menuCurriculum" role="button" aria-expanded="false" aria-controls="menuCurriculum">
@@ -73,14 +121,14 @@
                         </ul>
                     </div>
                 </li>
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsActive("Courses")" asp-area="Admin" asp-controller="Courses" asp-action="Index">
                         <i class="bi bi-journal-bookmark-fill"></i>
                         <span>Courses</span>
                     </a>
                 </li>
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsMenuCollapsed("Questions", "QuestionOptions", "QuestionPassages")"
                        data-bs-toggle="collapse" href="#menuQuestionBank" role="button" aria-expanded="false" aria-controls="menuQuestionBank">
@@ -90,11 +138,11 @@
                     </a>
                     <div class="collapse @Html.IsMenuShow("Questions", "QuestionOptions", "QuestionPassages")" id="menuQuestionBank" data-bs-parent="#adminSidebarMenu">
                         <ul class="sub-menu">
-                            <li><a class="sub-link @Html.IsActive("Questions")" asp-area="Admin" asp-controller="Questions" asp-action="Index">Manage Questions</a></li> 
+                            <li><a class="sub-link @Html.IsActive("Questions")" asp-area="Admin" asp-controller="Questions" asp-action="Index">Manage Questions</a></li>
                         </ul>
                     </div>
                 </li>
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsMenuCollapsed("Tests", "TestQuestions", "TestAttempts", "TestAttemptAnswers")"
                        data-bs-toggle="collapse" href="#menuMockTests" role="button" aria-expanded="false" aria-controls="menuMockTests">
@@ -105,11 +153,11 @@
                     <div class="collapse @Html.IsMenuShow("Tests", "TestQuestions", "TestAttempts", "TestAttemptAnswers")" id="menuMockTests" data-bs-parent="#adminSidebarMenu">
                         <ul class="sub-menu">
                             <li><a class="sub-link @Html.IsActive("Tests")" asp-area="Admin" asp-controller="Tests" asp-action="Index">Test Series Setup</a></li>
-                            <li><a class="sub-link @Html.IsActive("TestAttempts")" asp-area="Admin" asp-controller="TestAttempts" asp-action="Index">Student Attempts</a></li>                            
+                            <li><a class="sub-link @Html.IsActive("TestAttempts")" asp-area="Admin" asp-controller="TestAttempts" asp-action="Index">Student Attempts</a></li>
                         </ul>
                     </div>
                 </li>
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsMenuCollapsed("Plans", "PlanCourses", "Coupons", "Payments")"
                        data-bs-toggle="collapse" href="#menuSales" role="button" aria-expanded="false" aria-controls="menuSales">
@@ -125,7 +173,7 @@
                         </ul>
                     </div>
                 </li>
-                 
+
                 <li class="nav-item">
                     <a class="nav-link @Html.IsMenuCollapsed("StudentSubscriptions", "StudentCourses", "StudentLectureProgress", "Bookmarks")"
                        data-bs-toggle="collapse" href="#menuStudents" role="button" aria-expanded="false" aria-controls="menuStudents">
@@ -139,7 +187,6 @@
                             <li><a class="sub-link @Html.IsActive("StudentCourses")" asp-area="Admin" asp-controller="StudentCourses" asp-action="Index">Enrolled Courses</a></li>
                             <li><a class="sub-link @Html.IsActive("StudentLectureProgress")" asp-area="Admin" asp-controller="StudentLectureProgress" asp-action="Index">Lecture Progress</a></li>
                             <li><a class="sub-link @Html.IsActive("Bookmarks")" asp-area="Admin" asp-controller="Bookmarks" asp-action="Index">Saved Bookmarks</a></li>
-                           
                         </ul>
                     </div>
                 </li>
@@ -147,10 +194,8 @@
             </ul>
         </div>
     </nav>
-
-    <!-- CONTENT AREA -->
-    <div id="content">
-        <!-- Header Navbar -->
+     
+    <div id="content"> 
         <header class="admin-navbar">
             <div class="d-flex align-items-center gap-3">
                 <button class="btn btn-light border-0 shadow-none d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle Navigation">
@@ -162,9 +207,10 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="dropdown">
                     <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-dark fw-medium" data-bs-toggle="dropdown" aria-expanded="false">
-                        <div class="avatar-circle me-2">
-                            <i class="bi bi-person-fill"></i>
-                        </div>
+                        <img src="~/Images/mla_icon.png"
+                             alt="Administrator"
+                             class="avatar-circle me-2"
+                             asp-append-version="true" />
                         <span class="d-none d-sm-inline">Administrator</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
@@ -181,10 +227,10 @@
                     </ul>
                 </div>
             </div>
-        </header> 
-        <!-- Main Body Content -->
+        </header>
+         
         <main class="container-fluid p-3 p-md-4 w-100">
-            
+
             @if (TempData["SuccessMessage"] != null)
             {
                 <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
@@ -199,40 +245,37 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
-
-            <!-- Global Loader -->
+             
             <div id="globalLoader" class="d-none position-fixed top-50 start-50 translate-middle" style="z-index: 1060;">
                 <div class="spinner-border text-primary shadow-sm" style="width: 3.5rem; height: 3.5rem; border-width: 0.35em;" role="status">
                     <span class="visually-hidden">Loading...</span>
                 </div>
             </div>
-
-            <!-- Global Modal -->
+             
             <div class="modal fade" id="globalModal" tabindex="-1" aria-labelledby="globalModalTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
                 <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down" id="globalModalSize">
                     <div class="modal-content rounded-4 border-0 shadow-lg" id="globalModalContent"></div>
                 </div>
             </div>
-
-            <!-- Global Toast Container -->
+             
             <div class="toast-container position-fixed top-0 end-0 p-4" style="z-index: 1055;" id="toastContainer"></div>
 
             @RenderBody()
         </main>
-    </div> 
-    <!-- Scripts -->
+    </div>
+     
     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/admin-ui.js" asp-append-version="true"></script>
     <script>
         $(document).ready(function () {
-            // Toggle sidebar on mobile
+            
             $('#sidebarToggle, #sidebarCloseBtn, #sidebarBackdrop').on('click', function () {
                 $('#sidebar, #sidebarBackdrop').toggleClass('show');
             });
         });
     </script>
 
-    @await RenderSectionAsync("Scripts", required: false) 
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

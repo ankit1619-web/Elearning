@@ -333,3 +333,16 @@ main.container-fluid {
         margin: 0.5rem;
     }
 }
+.admin-brand-logo {
+    height: 60px;
+    width: auto;
+    max-width: 200px;
+    object-fit: contain;
+}
+
+.avatar-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+}
